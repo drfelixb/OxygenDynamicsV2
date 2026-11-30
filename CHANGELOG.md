@@ -6,6 +6,8 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Added** a development tool to mark visible pockets by eye in single or split TIFF recordings and save their frame ranges, pixel centres and display settings.
+
 - **Added** an optional camera offset in original counts for single and paired recordings. Normalized optical measurements use the saved offset, and exports identify corrected recordings and unavailable references.
 
 - **Added** the [4.0.0-rc.1 release notes](docs/releases/4.0.0-rc.1.md).

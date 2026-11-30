@@ -1,7 +1,15 @@
 {
   "schema": "oxygen-software-development-status-1",
-  "date": "2026-11-27",
+  "date": "2026-11-30",
   "active_implementation_milestone": null,
+  "manual_pocket_marks": {
+    "id": "MARK-01",
+    "approved": "2026-11-27",
+    "owner": "root",
+    "scope": "Mark visible pockets in source TIFFs by eye before comparing detector settings.",
+    "acceptance": "Synthetic pixel and frame checks, exact mark replay, movie digest rejection and a desktop mark through the window controls.",
+    "stop": "Pull request for researcher review."
+  },
   "camera_offset": {
     "id": "OFFSET-01",
     "approved": "2026-11-27",
