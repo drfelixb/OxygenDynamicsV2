@@ -16,6 +16,8 @@ The optional multichannel workflow analyzes two oxygen channels independently or
 
 27 November 2026 (OFFSET-01, issue #25). Add optional per-recording and per-channel camera offsets to optical ratios for 4.0.0. Verify original-count detection, saved-definition replay and mixed exports on synthetic recordings. [Measurement guide](CAMERA_OFFSET.md)
 
+27 November 2026 (MARK-01). The researcher marks visible pockets in the source TIFFs before comparing detector settings. The development tool saves pixel centres, frame ranges and the display used, tied to the recording by file hashes. Acceptance uses synthetic recordings and stops at a pull request for review.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.
