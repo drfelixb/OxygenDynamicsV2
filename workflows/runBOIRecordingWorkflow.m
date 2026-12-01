@@ -39,7 +39,11 @@ try
     hashes=cell(1,numel(Request.Sources));
     for k=1:numel(Request.Sources)
         name=Request.Sources(k).Name;
-        hashes{k}=oxygenCopyVerified(fullfile(o.RecordingFolder,name),fullfile(rec,name),out,Request.SourceIdentity(k));
+        [hashes{k},timeWarning]=oxygenCopyVerified(fullfile(o.RecordingFolder,name),fullfile(rec,name),out,Request.SourceIdentity(k));
+        if ~isempty(timeWarning)
+            if ~isfield(Status,'Warnings'),Status.Warnings={};end
+            Status.Warnings{end+1}=timeWarning;writeBOIRunJSON(statusPath,Status);
+        end
     end
     Request=boiBindRecordingRequest(Request,hashes);
     local=validateOxygenRecording(rec,o.SampleHz,o.PixelSizeUm,false,struct());

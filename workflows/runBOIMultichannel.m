@@ -86,6 +86,14 @@ catch err
     status.Status = 'failed'; status.Error = err.message;
     writeBOIRunJSON(statusFile,status); rethrow(err)
 end
+    function digest=copyChecked(source,destination)
+        [value,timeWarning]=oxygenCopyVerified(source,destination,'');
+        digest=string(value);
+        if ~isempty(timeWarning)
+            if ~isfield(status,'Warnings'),status.Warnings={};end
+            status.Warnings{end+1}=timeWarning;writeBOIRunJSON(statusFile,status);
+        end
+    end
     function announce(stage,message)
         status.Stage=stage; status.DisplayStage=message;
         writeBOIRunJSON(statusFile,status);
@@ -95,10 +103,6 @@ end
             warning('BOIPair:ProgressDisplay','Stage saved; the progress display could not update: %s',displayError.message);
         end
     end
-end
-
-function digest = copyChecked(source,destination)
-digest = string(oxygenCopyVerified(source,destination,''));
 end
 
 function D = pairEvidence(run)

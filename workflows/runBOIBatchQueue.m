@@ -1,4 +1,4 @@
-function [Batch,Outcome]=runBOIBatchQueue(Batch,Plan,ProgressFcn,StopFcn,Executor)
+function [Batch,Outcome]=runBOIBatchQueue(Batch,Plan,ProgressFcn,StopFcn,Executor,ContinueOnFailure)
 %RUNBOIBATCHQUEUE Execute a reviewed finite queue through the existing engine.
 % Requests are sequential and each attempt has a fresh destination. Stop is
 % checked only between recordings. Native artifacts, never an executor return
@@ -7,6 +7,7 @@ function [Batch,Outcome]=runBOIBatchQueue(Batch,Plan,ProgressFcn,StopFcn,Executo
 setupOxygenDynamicsPath;
 if nargin<3,ProgressFcn=[];end
 if nargin<4,StopFcn=[];end
+if nargin<6,ContinueOnFailure=false;end
 if nargin<5||isempty(Executor),Executor=@runBOIRecordingWorkflow;end
 assert((isempty(ProgressFcn)||isa(ProgressFcn,'function_handle'))&& ...
     (isempty(StopFcn)||isa(StopFcn,'function_handle'))&&isa(Executor,'function_handle'), ...
@@ -23,28 +24,29 @@ assertCSVCurrent();
 Outcome=struct('Schema','boi-batch-queue-outcome-1','Status','complete', ...
     'CompletedRowIDs',strings(0,1),'PendingRowIDs',Plan.RunRowIDs,'FailedRowID',"", ...
     'Message','','ErrorID','','QueueFolder',Plan.QueueFolder,'RecoveryCSV','');
+if ContinueOnFailure,Outcome.FailedRowIDs=strings(0,1);Outcome.Fatal=false;end
 if isfield(Plan,'SkippedRequests')
-    for k=1:numel(Plan.SkippedRequests),assertRequestCurrent(Plan.SkippedRequests{k});end
+    for k=1:numel(Plan.SkippedRequests)
+        try
+            assertRequestCurrent(Plan.SkippedRequests{k});
+        catch err
+            if ~ContinueOnFailure,rethrow(err);end
+            id=Plan.SkippedRowIDs(k);row=Batch.Rows.BatchRowID==id;
+            Outcome.FailedRowIDs(end+1,1)=id;
+            Batch.Rows.InputStatus(row)="Needs attention";Batch.Rows.ResultCheck(row)="Unavailable";
+            Batch.Rows.Message(row)=string(err.message);
+        end
+    end
 end
 if isempty(Plan.RunRowIDs)
+    if ContinueOnFailure&&~isempty(Outcome.FailedRowIDs),Batch=writeBOIBatchCSV(Batch);end
     Outcome.Message='No selected rows require dispatch. Excluded and verified skipped rows remain unchanged.';return;
 end
 % Reject a stale first source before creating the queue or invoking any executor.
-assertRequestCurrent(Plan.Requests{1});
+if ~ContinueOnFailure,assertRequestCurrent(Plan.Requests{1});end
 % A nonselected folder can contain a symlink to a movie elsewhere. Protect
 % all such destinations before the first write, without preflighting those rows.
-for i=1:height(Plan.ResolvedRows)
-    folder=char(Plan.ResolvedRows.Paths(i));
-    if isempty(folder),continue;end
-    files=dir(folder);
-    for j=1:numel(files)
-        [~,~,ext]=fileparts(files(j).name);
-        if files(j).isdir || ~any(strcmpi(ext,{'.tif','.tiff'})),continue;end
-        source=fileparts(char(java.io.File(fullfile(folder,files(j).name)).getCanonicalPath()));
-        assert(~strcmp(Plan.OutputParent,source)&&~startsWith(Plan.OutputParent,[source filesep]), ...
-            'OxygenDynamics:BatchQueueOutputInsideSource','Output folder is inside an original recording folder.');
-    end
-end
+boiCheckQueueDestination(Plan);
 executionLock=[char(Batch.FilePath) '.boi-execution-lock'];
 assert(java.io.File(executionLock).mkdir(),'OxygenDynamics:BatchQueueLocked', ...
     ['This CSV has an execution lock from another or interrupted queue. Do not start a second queue or remove the lock while a worker may be active. ' ...
@@ -84,13 +86,22 @@ for k=1:numel(Plan.RunRowIDs)
                 ['The working CSV changed between recordings. Its external edit is preserved; later recordings were not started. ' err.message]);
             saveRecovery();break;
         end
+    end
+    if k>1 || ContinueOnFailure
         try,assertRequestCurrent(Plan.Requests{k});
         catch err
             Outcome.Status='failed';Outcome.ErrorID=err.identifier;Outcome.Message=err.message;
             Outcome.FailedRowID=Plan.RunRowIDs(k);
             Batch.Rows.InputStatus(row)="Needs attention";Batch.Rows.ResultCheck(row)="Unchecked";
+            if ContinueOnFailure,Batch.Rows.AnalysisStatus(row)="Failed";end
             Batch.Rows.Message(row)="Not dispatched: "+string(err.message);
-            persistBatchCSV();break;
+            persistBatchCSV();
+            if ContinueOnFailure && ~fatal
+                Outcome.FailedRowIDs(end+1,1)=Plan.RunRowIDs(k);
+                Outcome.PendingRowIDs=Plan.RunRowIDs(k+1:end);
+                continue
+            end
+            break
         end
     end
     request=Plan.Requests{k};attemptID=char(Plan.AttemptIDs(k));
@@ -167,7 +178,11 @@ for k=1:numel(Plan.RunRowIDs)
     queueState.CompletedRowIDs=Outcome.CompletedRowIDs;queueState.PendingRowIDs=Outcome.PendingRowIDs;
     queueState.FailedRowID=char(Outcome.FailedRowID);
     persistAttemptAndCSV();active=false;syncGuard();notifyProgress();
-    if fatal||strcmp(attemptState.Status,'failed'),break;end
+    if fatal,break;end
+    if strcmp(attemptState.Status,'failed')
+        if ~ContinueOnFailure,break;end
+        Outcome.FailedRowIDs(end+1,1)=Plan.RunRowIDs(k);
+    end
 end
 % The final GUI progress callback may yield to an external CSV editor even
 % when there is no next row. Reconcile that boundary before reporting success.
@@ -279,6 +294,7 @@ clear cleanup
     end
     function setFatal(status,id,message)
         fatal=true;
+        if ContinueOnFailure,Outcome.Fatal=true;end
         if strcmp(Outcome.Status,'writeback-conflict'),return;end
         Outcome.Status=status;Outcome.ErrorID=id;Outcome.Message=message;
     end
@@ -292,6 +308,7 @@ clear cleanup
         catch err,setFatal('failed','OxygenDynamics:BatchQueueProgressFailed',['Queue progress display failed: ' err.message]);end
     end
     function saveQueueState()
+        if ContinueOnFailure,queueState.FailedRowIDs=Outcome.FailedRowIDs;end
         queueState.RecoveryCSV=Outcome.RecoveryCSV;
         syncGuard();
         boiBatchWriteAtomicJSON(fullfile(Plan.QueueFolder,'QueueState.json'),queueState);

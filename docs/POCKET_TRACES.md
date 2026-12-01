@@ -14,6 +14,8 @@ The recording-specific sampling rate defines the window from up to 20 seconds be
 
 ## Reading the output
 
+**Pocket_and_nearby_tissue.xlsx** collects the pocket index, windows by pocket, mouse and group, aligned curves by mouse and group, and recording sources. The Notes sheet maps the numbered sheet prefixes to conditions, including names with characters Excel cannot use in a sheet title. When the complete per-frame table fits within 1,048,575 data rows, the workbook includes its rows by condition. Above that limit, Notes gives the location of the complete per-frame CSV.
+
 - `Trace_exports/All_pocket_traces.csv` has one row per distinct pocket per observed frame. Columns include condition, sensor group, mouse, recording, site, event, source digest, acquisition frame, measurement and native timing, raw intensities, normalized signals and flags. `LocalExcess_pp` is pocket minus nearby tissue in percentage points.
 - `Pocket_index.csv` records the source, frame bounds, sampling rate, baselines, mask sizes and follow-up for each pocket. `Recording_sources.csv` records every selected alias and its disposition. `AnalysisSettings.json` records timing, distances, software and input selection identity.
 - `Conditions.csv` maps each condition to its own folder. Within it, `Aligned_by_mouse.csv`, `Aligned_by_group.csv`, and the three `Windows_by_*.csv` tables contain paired summaries, mouse counts and contributions. The early (+1 to +10 s) and late (+31 to +60 s) summaries require complete paired windows. Flag-screened estimates exclude flagged pocket baselines, potential nearby events in baseline or tested frames, and subsequent same-site sinks.

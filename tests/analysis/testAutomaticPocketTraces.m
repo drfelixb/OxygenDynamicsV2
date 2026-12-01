@@ -24,6 +24,36 @@ t.verifyError(@()exportAutomaticPocketTraces(plan,parent,table(),missing,false),
 decisions=table(r.SourceSHA256(1),"001",'VariableNames',{'SourceSHA256','Mouse'});
 out=exportAutomaticPocketTraces(plan,parent,decisions,missing,false);
 trace=readPocketTable(fullfile(out,'Trace_exports','All_pocket_traces.csv'));
+book=fullfile(out,'Pocket_and_nearby_tissue.xlsx');
+index=readPocketTable(fullfile(out,'Conditions.csv'));
+for k=1:height(index)
+    prefix=compose("C%03d ",k);
+    for name=["Pocket_index","Windows_by_pocket","Windows_by_mouse","Windows_by_group","Aligned_by_mouse","Aligned_by_group","Recording_sources","Per_frame"]
+        if name=="Per_frame",expected=trace(trace.Condition==index.Condition(k),:);
+        else,expected=readPocketTable(fullfile(out,index.Folder(k),name+".csv"));end
+        sheet=prefix+replace(name,"_"," ");
+        opts=detectImportOptions(book,'Sheet',sheet,'VariableNamingRule','preserve','TextType','string');
+        for field=string(expected.Properties.VariableNames)
+            opts=setvartype(opts,field,class(expected.(field)));
+        end
+        actual=readtable(book,opts);
+        t.verifyEqual(actual.Properties.VariableNames,expected.Properties.VariableNames);
+        for field=string(expected.Properties.VariableNames)
+            if isnumeric(expected.(field))
+                t.verifyEqual(actual.(field),expected.(field),'AbsTol',1e-10,'RelTol',1e-12);
+            else
+                t.verifyEqual(actual.(field),expected.(field));
+            end
+        end
+    end
+end
+% Exercise the row-limit decision without constructing a million-row fixture.
+large=string(tempname(parent));mkdir(large);
+copyfile(fullfile(out,index.Folder(1)),fullfile(large,index.Folder(1)));
+writePocketTraceWorkbook(large,index(1,:),fullfile(out,'Trace_exports','All_pocket_traces.csv'),1048576);
+largeBook=fullfile(large,'Pocket_and_nearby_tissue.xlsx');
+t.verifyFalse(any(endsWith(sheetnames(largeBook),"Per frame")));
+notes=readtable(largeBook,'Sheet','Notes','TextType','string');t.verifyTrue(contains(notes.PerFrameTable,"row limit"));
 t.verifyEqual(unique(trace.Condition),["A/B";"A:B"]);
 t.verifyEqual(unique(trace.PocketSet),"Automatic");
 t.verifyEqual(numel(unique(trace.PocketKey)),4);

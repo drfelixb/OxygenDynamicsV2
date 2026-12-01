@@ -1,4 +1,4 @@
-function exportFolder=exportPocketTraceFigures(results, outputParent, options)
+function [exportFolder,frameCount]=exportPocketTraceFigures(results, outputParent, options)
 %EXPORTPOCKETTRACEFIGURES Export plots and a combined CSV from saved MATLAB traces.
 % Pass one condition folder from an Automatic pocket-trace export. This
 % rebuilds the aligned CSVs and figures from its saved raw traces.
@@ -26,7 +26,7 @@ stage=string(tempname(outputParent));
 [ok,msg]=mkdir(stage);assert(ok,'%s',msg);guard=onCleanup(@()cleanStage(stage));
 csvFile=options.CombinedCSV;
 if csvFile=="", csvFile=fullfile(stage,'All_pocket_traces.csv'); end
-pieces=cell(height(src),1);
+pieces=cell(height(src),1);frameCount=0;
 for k=1:height(src)
     relative=replace(string(src.TraceFile(k)),char(92),'/');
     t=read(fullfile(results,relative));
@@ -35,6 +35,7 @@ for k=1:height(src)
     assert(all(ok) && numel(unique(t.PocketKey))==height(e),'Trace keys do not match the recorded source.');
     id=e(ix,{'Mouse','Group','Condition','RecordingID','SinkID','EventID','SourceSHA256','StartFrame','EndFrame','NativeStartFrame','NativeEndFrame','PocketSet'});
     t=[id,t]; %#ok<AGROW>
+    frameCount=frameCount+height(t);
     if ~isfile(csvFile)
         writetable(t,csvFile);
     elseif ~isempty(t)

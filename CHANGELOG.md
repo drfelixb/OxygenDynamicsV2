@@ -6,6 +6,10 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Added** a numbered single-channel Batch Editor with Run all, a protected working list, recording-level progress and direct access to compact and trace results.
+- **Added** a condition-indexed Excel workbook alongside the existing automatic pocket and nearby-tissue trace CSVs and figures.
+- **Fixed** a run failure on storage that cannot retain a staged movie’s whole-second timestamp. The run records a warning and verifies the copy using its actual file identity.
+
 - **Fixed** repeated movie reads during batch checks, staging and saved-run review. Queue review checks the selected recordings and survives clicks that keep the same selection.
 
 - **Added** a development tool to mark visible pockets by eye in single or split TIFF recordings and save their frame ranges, pixel centres and display settings.
