@@ -10,7 +10,7 @@
     "target": "4.0.0",
     "scope": "Faster batch checks, staging and saved-file verification for issue #29 part 1.",
     "acceptance": "Generated recording read counts, identical measurements, selection and source checks, legacy checksum reuse and timings for five 200 MB movies.",
-    "stop": "Pull request for review. At most two repair rounds."
+    "stop": "After the initial two repair rounds, the researcher approved one further round for PR #30 to preserve staged timestamps. Stop if the saved-value comparison fails."
   },
   "manual_pocket_marks": {
     "id": "MARK-01",

@@ -6,6 +6,12 @@ function testFullReadsAndLegacyMatching(t)
 project=setupOxygenDynamicsPath;
 root=tempname;mkdir(root);t.addTeardown(@()rmdir(root,'s'));
 [raw,denoised]=makeBOIPairDepthMovies(root);
+sources=string({raw;denoised});
+seconds=["2023-11-14T22:13:20";"2023-11-14T22:13:23"];
+for k=1:numel(sources)
+    instant=java.time.Instant.parse(java.lang.String(char(seconds(k)+".789Z")));
+    java.nio.file.Files.setLastModifiedTime(java.io.File(char(sources(k))).toPath(),java.nio.file.attribute.FileTime.from(instant));
+end
 folder=fileparts(raw);
 rows=table(string(folder),"1","2","whole-image",'VariableNames',{'Paths','SampleF','Pixelsize','BOISupportProfile'});
 rows.Mouse="fixture";
@@ -18,6 +24,10 @@ source=fileread(fullfile(project,'helpers','oxygenStreamSHA256.m'));
 writeText(fullfile(probe,'measuredStream.m'),strrep(source,'=oxygenStreamSHA256(', '=measuredStream('));
 writeText(fullfile(probe,'oxygenStreamSHA256.m'),strjoin([
     "function hash=oxygenStreamSHA256(path,varargin)"
+    "if endsWith(path,'.tif') && isempty(varargin)"
+    "    id=oxygenFileIdentity(path);f=fopen('movie-verification.log','at');"
+    "    fprintf(f,'%s\t%s\n',id.Path,id.Modified);fclose(f);"
+    "end"
     "hash=measuredStream(path,varargin{:});"
     "if endsWith(path,'.tif')"
     "    f=fopen('movie-reads.log','at');fprintf(f,'%s\n',path);fclose(f);"
@@ -37,6 +47,13 @@ readBOIEventReviewFrame(review,1,1);
 expected=string({raw;denoised;fullfile(run.Directory,'Recording','preserved.tif');fullfile(run.Directory,'Recording','denoised.tif')});
 expected=arrayfun(@(p)string(char(java.io.File(char(p)).getCanonicalPath())),expected);
 t.verifyEqual(sort(readlines(log,'EmptyLineRule','skip')),sort(expected));
+verified=readlines(fullfile(probe,'movie-verification.log'),'EmptyLineRule','skip');
+t.verifyEqual(sort(verified),sort(expected(3:4)+char(9)+seconds+"Z"));
+clear oxygenChecksumCache
+for k=1:numel(sources)
+    staged=oxygenFileIdentity(expected(k+2));
+    t.verifyEqual(oxygenChecksumCache(staged,run.Directory),run.Request.Sources(k).SHA256);
+end
 
 % A failed attempt can have a fully bound request. If its movie changes,
 % checking the row must report the association problem using file metadata.

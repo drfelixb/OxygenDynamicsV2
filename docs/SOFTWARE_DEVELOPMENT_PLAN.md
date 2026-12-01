@@ -20,6 +20,8 @@ The optional multichannel workflow analyzes two oxygen channels independently or
 
 1 December 2026 (WORKFLOW-FAST-01, issue #29 part 1). The root chat owns faster batch checks for 4.0.0. Review selected recording headers, verify the staged copies and reuse measured checksums. Acceptance covers full movie reads, saved values, source changes, queue selection, older runs and timings for five generated recordings. Stop at a pull request or a safeguard that cannot be preserved within two repair rounds.
 
+The researcher approved one additional repair round for PR #30. Preserve the source modification time to whole seconds on each staged copy, then verify its bytes and record its identity. The saved TIFF dates must match main. Stop if the saved-value comparison fails.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.
