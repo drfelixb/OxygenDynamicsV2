@@ -38,6 +38,19 @@ expected=string({raw;denoised;fullfile(run.Directory,'Recording','preserved.tif'
 expected=arrayfun(@(p)string(char(java.io.File(char(p)).getCanonicalPath())),expected);
 t.verifyEqual(sort(readlines(log,'EmptyLineRule','skip')),sort(expected));
 
+% A failed attempt can have a fully bound request. If its movie changes,
+% checking the row must report the association problem using file metadata.
+statusPath=fullfile(run.Directory,'RunStatus.json');
+originalStatus=jsondecode(fileread(statusPath));
+failed=originalStatus;failed.Status='failed';writeBOIRunJSON(statusPath,failed);
+file=java.io.File(raw).toPath();links=javaArray('java.nio.file.LinkOption',0);
+originalTime=java.nio.file.Files.getLastModifiedTime(file,links);
+java.nio.file.Files.setLastModifiedTime(file,java.nio.file.attribute.FileTime.fromMillis(originalTime.toMillis()+5000));
+[~,changed]=checkBOIBatch(b);t.verifyEqual(changed.ResultCheck,"Unavailable");
+t.verifyEqual(numel(readlines(log,'EmptyLineRule','skip')),4);
+java.nio.file.Files.setLastModifiedTime(file,originalTime);
+writeBOIRunJSON(statusPath,originalStatus);
+
 % Convert this disposable fixture to the previous request layout. Keep the
 % saved digests and update the index for the changed request bytes.
 Request=rmfield(run.Request,'SourceIdentity');
