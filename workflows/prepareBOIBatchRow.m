@@ -1,9 +1,10 @@
-function [Request,LegacyInput,Metadata]=prepareBOIBatchRow(Row,OutputFolder,Origins)
+function [Request,LegacyInput,Metadata]=prepareBOIBatchRow(Row,OutputFolder,Origins,headersOnly)
 %PREPAREBOIBATCHROW Adapt one resolved public CSV row to the shared boundary.
 % Read-only preparation: no source copy, directory creation or engine call.
 setupOxygenDynamicsPath;
 assert(istable(Row)&&height(Row)==1,'OxygenDynamics:InvalidBatch','Supply one resolved batch row.');
 if nargin<3,Origins=table();end
+if nargin<4,headersOnly=false;end
 o=struct('RecordingFolder',char(Row.Paths),'OutputFolder',char(OutputFolder), ...
     'SampleHz',str2double(Row.SampleF),'PixelSizeUm',str2double(Row.Pixelsize), ...
     'SupportProfile',char(Row.BOISupportProfile));
@@ -18,7 +19,7 @@ for k=1:numel(labels)
         o.(f)=char(Row.(f));
     end
 end
-Request=prepareBOIRecordingRequest(o);
+Request=prepareBOIRecordingRequest(o,headersOnly);
 if ~isempty(Origins)
     names={'SampleF','Pixelsize','BOISupportProfile'};targets={'SampleHz','PixelSizeUm','SupportProfile'};
     for k=1:numel(names),Request.SettingOrigins.(targets{k})=char(Origins.(names{k}));end

@@ -1,6 +1,8 @@
-function Review=createBOIImportReview(Validation,SampleHz,PixelSizeUm)
+function Review=createBOIImportReview(Validation,SampleHz,PixelSizeUm,readHash,declarationFolder)
 %CREATEBOIIMPORTREVIEW Shared preflight evidence for MATLAB GUI and batch review.
 % Readability and supported time/support models do not establish eligibility.
+if nargin<4,readHash=@oxygenFileSHA256;end
+if nargin<5,declarationFolder=Validation.RecordingFolder;end
 Review=struct('Files',Validation,'Status','import_failure','InputCompatible',false, ...
     'ScientificStatus','not_established','SampleHz',SampleHz,'PixelSizeUm',PixelSizeUm, ...
     'RawSHA256','','MetadataSnapshot',[],'Acquisition',struct(), ...
@@ -16,17 +18,17 @@ if ~Validation.IsValid
     return
 end
 try
-    Review.RawSHA256=oxygenFileSHA256(Validation.RawFile);
+    Review.RawSHA256=readHash(Validation.RawFile);
     for name={'BOIInputMetadata.json','BOITissueSupport.json'}
-        file=fullfile(Validation.RecordingFolder,name{1});
+        file=fullfile(declarationFolder,name{1});
         if isfile(file)
-            Review.DeclarationFiles(end+1)=struct('Name',name{1},'SHA256',oxygenFileSHA256(file));
+            Review.DeclarationFiles(end+1)=struct('Name',name{1},'SHA256',readHash(file));
         end
     end
     [Review.MetadataSnapshot,Review.Acquisition,Review.QC]=captureBOIAcquisitionMetadata( ...
-        Validation.RecordingFolder,Validation.RawTiffInfo.Frames,SampleHz,Review.RawSHA256,false);
-    [Review.TissueSnapshot,~,Review.TissueDeclaration]=captureBOITissueSupport(Validation.RecordingFolder, ...
-        [Validation.RawTiffInfo.Height Validation.RawTiffInfo.Width],Review.RawSHA256);
+        declarationFolder,Validation.RawTiffInfo.Frames,SampleHz,Review.RawSHA256,false,readHash);
+    [Review.TissueSnapshot,~,Review.TissueDeclaration]=captureBOITissueSupport(declarationFolder, ...
+        [Validation.RawTiffInfo.Height Validation.RawTiffInfo.Width],Review.RawSHA256,readHash);
     Review.InputCompatible=Review.Acquisition.InputCompatible;
     Review.Status='descriptive_input_requires_scientific_review';
     if ~Review.InputCompatible,Review.Status='held_for_current_uniform_time_pipeline';end

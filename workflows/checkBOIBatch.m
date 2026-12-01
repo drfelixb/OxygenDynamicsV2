@@ -8,7 +8,7 @@ function [Batch,Report,Requests]=checkBOIBatch(Batch,RowIDs,ProgressFcn)
 setupOxygenDynamicsPath;
 [Rows,Origins,PathImport]=resolveBOIBatch(Batch);n=height(Rows);Requests=cell(n,1);
 foreign=false(n,1);foreign(PathImport.NeedsMapping.RowIndex)=true;
-if nargin<2||isempty(RowIDs),RowIDs=Rows.BatchRowID;end
+if nargin<2||(isnumeric(RowIDs)&&isempty(RowIDs)),RowIDs=Rows.BatchRowID;end
 if nargin<3,ProgressFcn=[];end
 assert(isempty(ProgressFcn)||isa(ProgressFcn,'function_handle'), ...
     'OxygenDynamics:BatchCheckProgress','Supply an optional progress function handle.');
@@ -65,10 +65,10 @@ for checkIndex=1:numel(indices)
             parent=absolutePath(Batch.OutputParent,Batch.BaseFolder);
             proposed=fullfile(parent,['BOIRun_' safeID(Rows.BatchRowID(i))]);
         end
-        [request,~,metadata]=prepareBOIBatchRow(Rows(i,:),proposed,Origins(i,:));
+        [request,~,metadata]=prepareBOIBatchRow(Rows(i,:),proposed,Origins(i,:),true);
         request.BatchMetadata=metadata;
         Requests{i}=request;Report.InputStatus(i)="Ready";
-        messages(end+1)="Input checked. No analysis started."; %#ok<AGROW>
+        messages(end+1)="Headers and settings checked. Movie identity and declarations are verified before analysis."; %#ok<AGROW>
     catch err
         Report.InputStatus(i)="Needs attention";
         messages(end+1)=string(err.identifier)+": "+string(err.message); %#ok<AGROW>
@@ -89,7 +89,7 @@ for checkIndex=1:numel(indices)
     end
     if strlength(strtrim(Rows.RunFolder(i)))>0
         reportProgress('saved-result',0.75);
-        [outcome,runMessages,meta]=inspectRun(Rows(i,:),request);
+        [outcome,runMessages,meta]=inspectRun(Rows(i,:),request,Batch.FilePath);
         Report.AnalysisStatus(i)=outcome.AnalysisStatus;
         Report.ResultCheck(i)=outcome.ResultCheck;Report.MetadataStatus(i)=meta;
         for k=1:numel(auto)
@@ -120,7 +120,7 @@ end
     end
 end
 
-function [outcome,messages,metadata]=inspectRun(Row,request)
+function [outcome,messages,metadata]=inspectRun(Row,request,workingFile)
 outcome=struct('AnalysisStatus',"Incomplete",'ResultCheck',"Unavailable");
 messages=strings(0,1);metadata="Not checked";
 root=char(Row.RunFolder);
@@ -128,6 +128,11 @@ if isfile(root),root=fileparts(root);end
 statusPath=fullfile(root,'RunStatus.json');
 try
     assert(isfile(statusPath),'OxygenDynamics:IncompleteRun','No saved run status at %s.',statusPath);
+    cacheRoot=root;
+    if ~java.io.File(root).canWrite() || strcmp(root,char(Row.Paths)) || startsWith(root,[char(Row.Paths) filesep])
+        cacheRoot=fileparts(workingFile);
+        if strcmp(cacheRoot,char(Row.Paths))||startsWith(cacheRoot,[char(Row.Paths) filesep]),cacheRoot='';end
+    end
     status=jsondecode(fileread(statusPath));
     assert(isstruct(status)&&isscalar(status)&&isfield(status,'Status'), ...
         'OxygenDynamics:IncompleteRun','Saved run status is invalid.');
@@ -142,6 +147,11 @@ try
         assert(isfile(requestPath),'OxygenDynamics:BatchRunUnverified', ...
             'Linked saved state is %s, but its saved request is absent; row/source association is unverified.',scalarText(status.Status));
         q=load(requestPath,'Request');
+        if isfield(q,'Request') && isfield(q.Request,'SourceIdentity') && isempty(q.Request.InputReview.RawSHA256)
+            assert(isequaln(q.Request.SourceIdentity,request.SourceIdentity),'OxygenDynamics:BatchRunUnverified','The reviewed source changed.');
+        else
+            request.InputReview.RawSHA256=oxygenFileSHA256(request.InputReview.Files.RawFile,cacheRoot);
+        end
         assert(isfield(q,'Request')&&isstruct(q.Request)&&isscalar(q.Request)&& ...
             isfield(q.Request,'InputReview')&&isfield(q.Request.InputReview,'RawSHA256')&& ...
             strcmp(q.Request.InputReview.RawSHA256,request.InputReview.RawSHA256), ...
@@ -188,10 +198,22 @@ try
         messages(end+1)="Saved completion/artifacts verified. Resolve this row's input problems before comparing current settings/source.";
     else
         old=run.Request;o=old.Options;now=request.Options;
-        same=strcmp(run.SourceSHA256,request.InputReview.RawSHA256)&& ...
+        if isfield(old,'SourceIdentity')
+            same=isequaln(old.SourceIdentity,request.SourceIdentity) && ...
+                isequal({old.Sources.Name},{request.Sources.Name}) && strcmp(old.Sources(1).SHA256,run.SourceSHA256);
+        else
+            % A historical digest has no associated stat record. Measure it
+            % on first use and store that observation outside the originals.
+            for k=1:numel(request.Sources)
+                src=fullfile(now.RecordingFolder,request.Sources(k).Name);
+                request.Sources(k).SHA256=oxygenFileSHA256(src,cacheRoot);
+            end
+            same=isfield(old,'Sources') && sameSources(old.Sources,request.Sources) && ...
+                strcmp(request.Sources(1).SHA256,run.SourceSHA256);
+        end
+        same=same && ...
             isequaln(o.SampleHz,now.SampleHz)&&isequaln(o.PixelSizeUm,now.PixelSizeUm)&& ...
             strcmp(o.SupportProfile,now.SupportProfile)&&isequal(boiCameraOffset(o),boiCameraOffset(now));
-        if isfield(old,'Sources'),same=same&&sameSources(old.Sources,request.Sources);else,same=false;end
         if isfield(old,'AnalysisParams'),same=same&&isequaln(old.AnalysisParams,request.AnalysisParams);else,same=false;end
         if same
             outcome.ResultCheck="Matches";

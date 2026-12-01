@@ -66,7 +66,7 @@ try
     Pair.Channels.RC1Run=channelRuns(:);
     announce('verifying sources','Verifying the preserved movies');
     for c = 1:2
-        assert(string(oxygenFileSHA256(sources(c)))==rawHash(c),'BOIPair:Source','Staged movie changed during measurement.');
+        assert(string(oxygenStreamSHA256(sources(c)))==rawHash(c),'BOIPair:Source','Staged movie changed during measurement.');
     end
     announce('writing workbook','Writing the paired Excel workbook');
     workbook = fullfile(out,'Multichannel.xlsx');
@@ -98,10 +98,7 @@ end
 end
 
 function digest = copyChecked(source,destination)
-digest = string(oxygenFileSHA256(source));
-[ok,message] = copyfile(source,destination);
-assert(ok,'BOIPair:Copy','%s',message);
-assert(string(oxygenFileSHA256(destination))==digest,'BOIPair:Copy','Source changed during copy: %s',source);
+digest = string(oxygenCopyVerified(source,destination,''));
 end
 
 function D = pairEvidence(run)

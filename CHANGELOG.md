@@ -6,6 +6,8 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Fixed** repeated movie reads during batch checks, staging and saved-run review. Queue review checks the selected recordings and survives clicks that keep the same selection.
+
 - **Added** a development tool to mark visible pockets by eye in single or split TIFF recordings and save their frame ranges, pixel centres and display settings.
 
 - **Added** an optional camera offset in original counts for single and paired recordings. Normalized optical measurements use the saved offset, and exports identify corrected recordings and unavailable references.

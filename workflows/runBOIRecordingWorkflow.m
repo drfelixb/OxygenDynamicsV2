@@ -8,12 +8,20 @@ assert(isempty(ProgressFcn)||isa(ProgressFcn,'function_handle'), ...
     'OxygenDynamics:InvalidRunRequest','ProgressFcn must be a function handle.');
 assert(isstruct(Request)&&isscalar(Request)&&all(isfield(Request,{'Schema','Options','Sources','Context','AnalysisParams','InputReview','SettingOrigins'}))&& ...
     strcmp(Request.Schema,'boi-recording-request-1'),'OxygenDynamics:InvalidRunRequest','Prepare the request first.');
-Current=prepareBOIRecordingRequest(Request.Options);
-% Setting origins are presentation metadata; all effective inputs are rechecked.
-assert(isequaln(Current.Options,Request.Options)&&isequaln(Current.Sources,Request.Sources)&& ...
-    isequaln(Current.Context,Request.Context)&&isequaln(Current.AnalysisParams,Request.AnalysisParams)&& ...
-    isequaln(Current.InputReview,Request.InputReview), ...
-    'OxygenDynamics:RunRequestChanged','Inputs or settings changed after preflight. Prepare and confirm a new request.');
+% Validate options and effective parameters using the reviewed headers.
+% Read the actual headers again only on the verified staged copy.
+Current=prepareBOIRecordingRequest(Request.Options,true,Request.InputReview);
+if ~isfield(Request,'SourceIdentity')
+    % Earlier standalone requests are already bound to true digests, which
+    % are checked during the copy. A deferred request always carries stamps.
+    assert(all(strlength(string({Request.Sources.SHA256}))==64),'OxygenDynamics:InvalidRunRequest','Source checksums are missing.');
+    Request.SourceIdentity=Current.SourceIdentity;
+end
+assert(isequaln(Current.Options,Request.Options)&&isequaln(Current.Context,Request.Context)&& ...
+    isequaln(Current.AnalysisParams,Request.AnalysisParams)&&isequaln(Current.SourceIdentity,Request.SourceIdentity)&& ...
+    isequal({Current.Sources.Name},{Request.Sources.Name}),'OxygenDynamics:RunRequestChanged', ...
+    'Inputs or settings changed after preflight. Prepare and confirm a new request.');
+boiAssertSourceIdentity(Request);
 o=Request.Options;out=o.OutputFolder;
 [created,message,messageID]=mkdir(out);
 assert(created&&isempty(messageID),'OxygenDynamics:RunOutputExists', ...
@@ -28,11 +36,22 @@ try
     save(fullfile(out,'RunRequest.mat'),'Request');
     writetable(createOxygenRegressionCodeManifest(),fullfile(out,'CodeManifest.csv'));
     rec=fullfile(out,'Recording');mkdir(rec);
+    hashes=cell(1,numel(Request.Sources));
     for k=1:numel(Request.Sources)
-        src=Request.Sources(k);copyfile(fullfile(o.RecordingFolder,src.Name),fullfile(rec,src.Name));
-        assert(strcmp(oxygenFileSHA256(fullfile(rec,src.Name)),src.SHA256), ...
-            'OxygenDynamics:RunSourceChanged','Source changed during staging: %s.',src.Name);
+        name=Request.Sources(k).Name;
+        hashes{k}=oxygenCopyVerified(fullfile(o.RecordingFolder,name),fullfile(rec,name),out,Request.SourceIdentity(k));
     end
+    Request=boiBindRecordingRequest(Request,hashes);
+    local=validateOxygenRecording(rec,o.SampleHz,o.PixelSizeUm,false,struct());
+    files=Request.InputReview.Files;
+    assert(local.IsValid && isequaln(local.RawTiffInfo,files.RawTiffInfo) && ...
+        isequaln(local.DenoisedTiffInfo,files.DenoisedTiffInfo),'OxygenDynamics:RunSourceChanged', ...
+        'Copied movie headers differ from the review.');
+    verified=createBOIImportReview(Request.InputReview.Files,o.SampleHz,o.PixelSizeUm,@stagedDigest,rec);
+    assert(verified.InputCompatible && isequaln(verified,Request.InputReview), ...
+        'OxygenDynamics:RunSourceChanged','Copied declarations or acquisition settings differ from the review.');
+    boiAssertSourceIdentity(Request);
+    save(fullfile(out,'RunRequest.mat'),'Request');
     Status.Stage='analysis';writeBOIRunJSON(statusPath,Status);reportProgress();
     Master=runOxygenDynamicsMaster(rec,Request.Context);
     assert(isequaln(Master.AnalysisInfo.AnalysisParams,Request.AnalysisParams)&& ...
@@ -52,11 +71,7 @@ try
         'behaviourTimeWindows',{{'3','3','3','3'}},'analysisWindowsCsv','','baselinePairsCsv','','windowPairsCsv','');
     Stats=runOxygenDynamicsStats(config);
     save(fullfile(out,'EngineReturns.mat'),'Master','Stats','config');
-    for k=1:numel(Request.Sources)
-        src=Request.Sources(k);
-        assert(strcmp(oxygenFileSHA256(fullfile(o.RecordingFolder,src.Name)),src.SHA256), ...
-            'OxygenDynamics:RunSourceChanged','Source changed during analysis: %s.',src.Name);
-    end
+    boiAssertSourceIdentity(Request);
     paths={fullfile(out,'RunRequest.mat'),Master.ReviewAuditPath, ...
         fullfile(Master.OutputFolders.OxySinksPath,['OxygenSinks_Urefined' Master.DatafileID '.mat']), ...
         fullfile(Master.OutputFolders.OxySurgesPath,['OxygenSurges' Master.DatafileID '.mat']), ...
@@ -81,6 +96,10 @@ catch err
     Status.Status='failed';Status.ErrorID=err.identifier;Status.ErrorMessage=err.message;
     Status.ElapsedSeconds=toc(started);writeBOIRunJSON(statusPath,Status);reportProgress();rethrow(err);
 end
+    function digest=stagedDigest(path)
+        [~,stem,ext]=fileparts(path);
+        digest=hashes{strcmp({Request.Sources.Name},[stem ext])};
+    end
     function reportProgress()
         if isempty(ProgressFcn),return;end
         try
