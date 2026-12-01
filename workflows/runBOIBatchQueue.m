@@ -23,11 +23,28 @@ assertCSVCurrent();
 Outcome=struct('Schema','boi-batch-queue-outcome-1','Status','complete', ...
     'CompletedRowIDs',strings(0,1),'PendingRowIDs',Plan.RunRowIDs,'FailedRowID',"", ...
     'Message','','ErrorID','','QueueFolder',Plan.QueueFolder,'RecoveryCSV','');
+if isfield(Plan,'SkippedRequests')
+    for k=1:numel(Plan.SkippedRequests),assertRequestCurrent(Plan.SkippedRequests{k});end
+end
 if isempty(Plan.RunRowIDs)
     Outcome.Message='No selected rows require dispatch. Excluded and verified skipped rows remain unchanged.';return;
 end
 % Reject a stale first source before creating the queue or invoking any executor.
 assertRequestCurrent(Plan.Requests{1});
+% A nonselected folder can contain a symlink to a movie elsewhere. Protect
+% all such destinations before the first write, without preflighting those rows.
+for i=1:height(Plan.ResolvedRows)
+    folder=char(Plan.ResolvedRows.Paths(i));
+    if isempty(folder),continue;end
+    files=dir(folder);
+    for j=1:numel(files)
+        [~,~,ext]=fileparts(files(j).name);
+        if files(j).isdir || ~any(strcmpi(ext,{'.tif','.tiff'})),continue;end
+        source=fileparts(char(java.io.File(fullfile(folder,files(j).name)).getCanonicalPath()));
+        assert(~strcmp(Plan.OutputParent,source)&&~startsWith(Plan.OutputParent,[source filesep]), ...
+            'OxygenDynamics:BatchQueueOutputInsideSource','Output folder is inside an original recording folder.');
+    end
+end
 executionLock=[char(Batch.FilePath) '.boi-execution-lock'];
 assert(java.io.File(executionLock).mkdir(),'OxygenDynamics:BatchQueueLocked', ...
     ['This CSV has an execution lock from another or interrupted queue. Do not start a second queue or remove the lock while a worker may be active. ' ...
@@ -114,17 +131,20 @@ for k=1:numel(Plan.RunRowIDs)
     dispatched=false;
     try
         dispatched=true;
-        Executor(request,@recordProgress);
+        dispatch=request;
+        if ~isequal(Executor,@runBOIRecordingWorkflow)
+            % The executor extension point historically receives a fully bound request.
+            dispatch=prepareBOIRecordingRequest(request.Options);
+            assert(boiBatchSameRequest(dispatch,request),'OxygenDynamics:BatchQueueChanged','Reviewed sources changed before dispatch.');
+            dispatch.SettingOrigins=request.SettingOrigins;dispatch.BatchMetadata=request.BatchMetadata;
+        end
+        Executor(dispatch,@recordProgress);
         native=loadBOIRecordingRun(request.Options.OutputFolder);
         assert(boiBatchSameRequest(native.Request,request)&&isfield(native.Request,'BatchMetadata')&& ...
             isequaln(native.Request.BatchMetadata,request.BatchMetadata)&& ...
             strcmp(native.Request.BatchMetadata.BatchRowID,Attempt.BatchRowID), ...
             'OxygenDynamics:BatchRunUnverified','Saved completion/source/settings/metadata do not match this row-associated attempt.');
-        % Recheck source declarations and calibration after execution as well.
-        recheckOptions=request.Options;recheckOptions.OutputFolder=tempname(Plan.QueueFolder);
-        current=prepareBOIRecordingRequest(recheckOptions);
-        current.Options.OutputFolder=request.Options.OutputFolder;
-        assert(boiBatchSameRequest(current,request),'OxygenDynamics:BatchQueueChanged','Source or calculation inputs changed during the recording.');
+        assertRequestCurrent(request);
         attemptState.Status='complete';attemptState.Stage='complete';attemptState.CompletedUTC=utcNow();
         attemptState.Message='Native completion and row-associated source/settings/metadata/artifacts verified.';
         if isfield(native,'ElapsedSeconds'),attemptState.ElapsedSeconds=string(native.ElapsedSeconds);end
@@ -284,8 +304,7 @@ clear cleanup
 end
 function assertRequestCurrent(request)
 try
-    current=prepareBOIRecordingRequest(request.Options);
-    assert(boiBatchSameRequest(current,request),'OxygenDynamics:BatchQueueChanged','Reviewed recording inputs changed.');
+    boiAssertSourceIdentity(request);
 catch err
     error('OxygenDynamics:BatchQueueChanged','Recording inputs changed after queue review. Check/review the queue again. %s',err.message);
 end

@@ -249,9 +249,9 @@ if isfield(Batch,'PathImport'),startImport();end
         setBatch(b);
         if nargin>=2&&strcmp(duplicatePolicy,'new-copies')
             State.Dirty=true;refresh();
-            status.Text='Copied rows have new identities and cleared saved-run links. Check rows and save deliberately; the original CSV is unchanged.';
+            showBatchStatus('Copied rows have new identities and cleared saved-run links. Check rows and save deliberately; the original CSV is unchanged.');
         else
-            status.Text='CSV opened as an unchecked draft. Check rows to verify current inputs and saved results.';
+            showBatchStatus('CSV opened as an unchecked draft. Check rows to verify current inputs and saved results.');
         end
         startImport();
     end
@@ -266,9 +266,9 @@ if isfield(Batch,'PathImport'),startImport();end
         refresh();
         if any(missingImportSettings(),'all')||~isempty(importPathSummary.NeedsMapping)
             tabs.SelectedTab=importTab;
-            status.Text='Finish CSV setup, then Check rows.';
+            showBatchStatus('Finish CSV setup, then Check rows.');
         elseif importConverted>0
-            status.Text=sprintf('Updated path format for %d recordings. Check rows to verify the folders.',importConverted);
+            showBatchStatus(sprintf('Updated path format for %d recordings. Check rows to verify the folders.',importConverted));
         end
     end
     function missing=missingImportSettings()
@@ -380,15 +380,15 @@ if isfield(Batch,'PathImport'),startImport();end
         assert(~State.Busy,'OxygenDynamics:BatchBusy','Wait for the current check.');
         if nargin<1||isempty(path),path=State.Batch.FilePath;end
         assert(~isempty(path),'OxygenDynamics:BatchPathRequired','Choose a CSV filename with Save as.');
-        [b,backup]=writeBOIBatchCSV(State.Batch,path);State.Batch=b;State.Dirty=false;invalidateQueue();
-        refresh();status.Text=['Working CSV saved: ' char(b.FilePath)];
+        [b,backup]=writeBOIBatchCSV(State.Batch,path);State.Batch=b;State.Dirty=false;invalidateQueue('the working CSV was saved');
+        refresh();showBatchStatus(['Working CSV saved: ' char(b.FilePath)]);
         if ~isempty(backup),status.Text=[status.Text ' | Prior copy: ' char(backup)];end
     end
     function report=checkRows(rowIDs)
         assert(~State.Busy,'OxygenDynamics:BatchBusy','Wait for the current check.');
         if nargin<1||isempty(rowIDs),rowIDs=State.Batch.Rows.BatchRowID;end
         selected=ismember(State.Batch.Rows.BatchRowID,string(rowIDs));
-        invalidateQueue();setBusy(true,false);status.Text='Checking sources, settings and saved results. No analysis is started.';
+        invalidateQueue('the recording checks were repeated');setBusy(true,false);status.Text='Checking sources, settings and saved results. No analysis is started.';
         cleanup=onCleanup(@()finishCheck());beginCheck();
         [b,report,requests]=checkBOIBatch(State.Batch,rowIDs,@checkProgress);
         State.Batch=b;
@@ -396,8 +396,8 @@ if isfield(Batch,'PathImport'),startImport();end
         if numel(State.Requests)~=height(State.Batch.Rows),State.Requests=cell(height(State.Batch.Rows),1);end
         State.Requests(selected)=requests(selected);State.Dirty=true;
         refresh();ready=sum(report.InputStatus(selected)=="Ready");
-        status.Text=sprintf('Checked %d rows: %d ready; %d need attention.', ...
-            nnz(selected),ready,nnz(selected)-ready);
+        showBatchStatus(sprintf('Checked %d rows: %d ready; %d need attention.', ...
+            nnz(selected),ready,nnz(selected)-ready));
         clear cleanup
     end
     function finishCheck()
@@ -425,7 +425,7 @@ if isfield(Batch,'PathImport'),startImport();end
         end
         title=sprintf('Checking recording %d of %d',event.CheckIndex,event.CheckCount);
         checkDialog.Title=title;
-        checkDialog.Message=sprintf('%s\n%s\nNo analysis is running. Reading large movie files can take time.',event.Label,stage);
+        checkDialog.Message=sprintf('%s\n%s\nNo analysis is running.',event.Label,stage);
         checkDialog.Value=(event.CheckIndex-1+event.Fraction)/event.CheckCount;
         status.Text=sprintf('%s | %s | %s. No analysis is running.',title,event.Label,stage);
         drawnow;
@@ -453,13 +453,12 @@ if isfield(Batch,'PathImport'),startImport();end
         end
         n=height(State.Batch.Rows);State.Batch.Rows=[State.Batch.Rows;added.Rows(:,allNames)];
         State.SelectedRows=n+(1:numel(paths));invalidate([]);refresh();
-        status.Text=sprintf('Added %d recording folders. Check rows after entering the acquisition settings.',numel(paths));
+        showBatchStatus(sprintf('Added %d recording folders. Check rows after entering the acquisition settings.',numel(paths)));
     end
     function selectRows(indices)
-        assertIdle();invalidateQueue();
-        indices=unique(double(indices(:)'),'stable');
-        assert(all(isfinite(indices)&indices==fix(indices)&indices>=1&indices<=height(State.Batch.Rows)), ...
-            'OxygenDynamics:BatchSelection','Select existing row numbers.');
+        assertIdle();
+        [indices,reason]=boiBatchRowSelection(State.SelectedRows,indices,height(State.Batch.Rows));
+        if ~isempty(reason),invalidateQueue(reason);end
         State.SelectedRows=indices;syncHistorySelection();showDetails();
     end
     function editCell(row,name,value)
@@ -511,7 +510,7 @@ if isfield(Batch,'PathImport'),startImport();end
         requireSelection(indices);
         for k=1:numel(acquisition),State.Batch.Rows.(acquisition{k})(indices)="";end
         invalidate(indices);refresh();
-        status.Text='Selected row overrides cleared. Confirm the shared settings, then Check rows.';
+        showBatchStatus('Selected row overrides cleared. Confirm the shared settings, then Check rows.');
     end
     function deleteRows(indices)
         assertIdle();
@@ -546,7 +545,7 @@ if isfield(Batch,'PathImport'),startImport();end
         [~,order]=sort(State.Batch.Rows.(char(name)),direction);reorder(order);refresh();
     end
     function reorder(order)
-        assertIdle();invalidateQueue();
+        assertIdle();invalidateQueue('the recording order changed');
         ids=State.Batch.Rows.BatchRowID(State.SelectedRows);
         State.Batch.Rows=State.Batch.Rows(order,:);
         if ~isempty(State.Report),State.Report=State.Report(order,:);end
@@ -562,7 +561,7 @@ if isfield(Batch,'PathImport'),startImport();end
         assert(isfile(fullfile(path,'BOIRun.mat'))||isfile(fullfile(path,'RunStatus.json')), ...
             'OxygenDynamics:BatchRunMissing','The selected folder has no BOIRun.mat or RunStatus.json.');
         State.Batch.Rows.RunFolder(row)=string(path);invalidate(row);refresh();
-        status.Text='Saved run linked by explicit selection. Check rows to verify its source, settings and result artifacts.';
+        showBatchStatus('Saved run linked by explicit selection. Check rows to verify its source, settings and result artifacts.');
     end
     function [runFig,runUI]=openRun()
         assertIdle();
@@ -585,7 +584,10 @@ if isfield(Batch,'PathImport'),startImport();end
         State.Batch.Rows.InputStatus(:)="Unchecked";
         State.Batch.Rows.ResultCheck(:)="Unchecked";
         if ~isempty(indices),State.Batch.Rows.Message(indices)="";end
-        State.Dirty=true;status.Text='Inputs changed. Check rows to verify current readiness and saved results.';
+        State.Dirty=true;
+        if ~startsWith(queueStatus.Text,'Queue review cancelled')
+            status.Text='Inputs changed. Check rows to verify current readiness and saved results.';
+        end
     end
     function assertIdle()
         assert(~State.Busy,'OxygenDynamics:BatchBusy', ...
@@ -609,7 +611,15 @@ if isfield(Batch,'PathImport'),startImport();end
             refreshImport();
         end
     end
-    function invalidateQueue()
+    function showBatchStatus(message)
+        if startsWith(queueStatus.Text,'Queue review cancelled')
+            message=[queueStatus.Text ' ' message];
+        end
+        status.Text=message;
+    end
+    function invalidateQueue(reason)
+        if nargin<1,reason='the batch inputs changed';end
+        cancelled=~isempty(State.QueuePlan);
         invalidateStats();
         State.QueuePlan=[];State.QueueConfirmed=false;
         syncQueueStart();
@@ -619,6 +629,10 @@ if isfield(Batch,'PathImport'),startImport();end
         queueStatus.Text='';
         if ~hasWorkingCSV()
             queueStatus.Text='Use Save as… to create a working CSV for the run.';
+        end
+        if cancelled
+            message=['Queue review cancelled because ' reason '. Review the queue again.'];
+            queueStatus.Text=message;status.Text=message;
         end
         queueDetails.Value={''};
         setQueueDetailsExpanded(false);queueDetailsButton.Enable='off';
@@ -684,7 +698,7 @@ if isfield(Batch,'PathImport'),startImport();end
             if strcmp(statsScope.Value,'Selected recording rows'),ids=State.Batch.Rows.BatchRowID(State.SelectedRows);end
         end
         assert(~isempty(ids),'OxygenDynamics:BatchStatsSelection','Select recording rows, or choose All completed recordings.');
-        invalidateQueue();setBusy(true,false);cleanup=onCleanup(@()finishCheck());beginCheck();
+        invalidateQueue('combined export was reviewed');setBusy(true,false);cleanup=onCleanup(@()finishCheck());beginCheck();
         [plan,checked]=prepareBOIBatchStats(State.Batch,statsParent.Value,ids,@checkProgress);
         State.Batch=checked;State.Report=plan.Report;State.Requests={};State.Dirty=true;
         State.StatsPlan=plan;refresh();
@@ -710,7 +724,7 @@ if isfield(Batch,'PathImport'),startImport();end
         statsPreview.Tooltip=plan.OutputFolder;
         setStatsDetailsExpanded(false);
         tabs.SelectedTab=statsTab;
-        status.Text='Check the preview, then click Export workbook to confirm and start.';
+        showBatchStatus('Check the preview, then click Export workbook to confirm and start.');
         clear cleanup
     end
     function confirmStats(value)
@@ -880,15 +894,17 @@ if isfield(Batch,'PathImport'),startImport();end
         end
     end
     function setOutputParent(path)
-        assertIdle();outputParent.Value=char(string(path));State.Batch.OutputParent=outputParent.Value;
-        invalidateQueue();
+        assertIdle();value=char(string(path));
+        changed=~isfield(State.Batch,'OutputParent')||~strcmp(value,State.Batch.OutputParent);
+        outputParent.Value=value;State.Batch.OutputParent=value;
+        if changed,invalidateQueue('the output folder changed');end
     end
     function indices=selectReady()
         assertIdle();
         if isempty(State.Report)||any(State.Report.InputStatus=="Unchecked"),checkRows();end
         indices=find(State.Report.InputStatus=="Ready")';selectRows(indices);
-        status.Text=sprintf('%d ready rows selected; %d excluded. Review the queue to see verified skips and held rows.', ...
-            numel(indices),height(State.Batch.Rows)-numel(indices));
+        showBatchStatus(sprintf('%d ready rows selected; %d excluded. Review the queue to see verified skips and held rows.', ...
+            numel(indices),height(State.Batch.Rows)-numel(indices)));
     end
     function plan=reviewQueue(parent,selectedIDs,retry)
         assertIdle();
@@ -901,7 +917,10 @@ if isfield(Batch,'PathImport'),startImport();end
         invalidateQueue();setBusy(true,false);cleanup=onCleanup(@()finishCheck());
         status.Text='Reviewing selected sources, settings and destinations. Analysis has not started.';beginCheck();
         [plan,checked]=prepareBOIBatchQueue(State.Batch,outputParent.Value,string(selectedIDs),logical(retry),@checkProgress);
-        State.Batch=checked;State.Report=plan.Report;State.Requests={};
+        State.Batch=checked;
+        selected=ismember(plan.Report.BatchRowID,plan.SelectedRowIDs);
+        if isempty(State.Report),State.Report=plan.Report;else,State.Report(selected,:)=plan.Report(selected,:);end
+        State.Requests={};
         State.QueuePlan=plan;State.QueueConfirmed=false;State.Dirty=true;refresh();
         queuePreview.Text=sprintf('%d to start · %d skipped · %d excluded', ...
             plan.Counts.Run,plan.Counts.Skipped,plan.Counts.Excluded);
@@ -1221,7 +1240,7 @@ if isfield(Batch,'PathImport'),startImport();end
             if strlength(r.Message(row))>0,lines{end+1}=char(r.Message(row));end
             if numel(State.Requests)>=row&&~isempty(State.Requests{row})
                 request=State.Requests{row};review=request.InputReview;
-                lines{end+1}=sprintf('Source image series: %d frames | source SHA-256: %s',review.Files.RawTiffInfo.Frames,review.RawSHA256);
+                lines{end+1}=sprintf('Source image series: %d frames. Movie checksum verified during staging.',review.Files.RawTiffInfo.Frames);
                 lines{end+1}=['Tissue support check: ' strrep(review.TissueStatus,'_',' ')];
                 lines{end+1}=['Sampling evidence: ' char(string(review.Acquisition.SamplingRateEvidence))];
                 lines{end+1}=['Pixel calibration evidence: ' char(string(review.Acquisition.PixelSizeEvidence))];
@@ -1298,7 +1317,7 @@ if isfield(Batch,'PathImport'),startImport();end
     end
     function newCallback(~,~)
         if ~mayDiscard(),return;end
-        setBatch(createBOIBatch());status.Text='New batch. Add folders and enter acquisition settings.';
+        setBatch(createBOIBatch());showBatchStatus('New batch. Add folders and enter acquisition settings.');
     end
     function openCallback(~,~)
         if ~mayDiscard(),return;end
@@ -1406,7 +1425,7 @@ if isfield(Batch,'PathImport'),startImport();end
         guarded(@()setOutputParent(outputParent.Value));
     end
     function queueOptionsChanged(~,~)
-        assertIdle();invalidateQueue();
+        assertIdle();invalidateQueue('the run-again setting changed');
     end
     function reviewQueueCallback(~,~)
         guarded(@reviewQueue);

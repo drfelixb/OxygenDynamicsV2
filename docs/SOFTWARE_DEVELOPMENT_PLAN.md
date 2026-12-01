@@ -18,6 +18,10 @@ The optional multichannel workflow analyzes two oxygen channels independently or
 
 27 November 2026 (MARK-01). The researcher marks visible pockets in the source TIFFs before comparing detector settings. The development tool saves pixel centres, frame ranges and the display used, tied to the recording by file hashes. Acceptance uses synthetic recordings and stops at a pull request for review.
 
+1 December 2026 (WORKFLOW-FAST-01, issue #29 part 1). The root chat owns faster batch checks for 4.0.0. Review selected recording headers, verify the staged copies and reuse measured checksums. Acceptance covers full movie reads, saved values, source changes, queue selection, older runs and timings for five generated recordings. Stop at a pull request or a safeguard that cannot be preserved within two repair rounds.
+
+The researcher approved one additional repair round for PR #30. Preserve the source modification time to whole seconds on each staged copy, then verify its bytes and record its identity. The saved TIFF dates must match main. Stop if the saved-value comparison fails.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.
@@ -29,4 +33,4 @@ The optional multichannel workflow analyzes two oxygen channels independently or
 
 24 November 2026 (CLEANUP-02). The researcher approved retirement of the original launcher, curation, iOS, vascular and legacy checking pathways. Use the BOI Batch Editor and its software checks.
 
-There is no active development milestone. The researcher approved the development-record cleanup on 24 November 2026. The complete earlier plan and evidence are preserved in the [pre-cleanup-20261124 tag](https://github.com/drfelixb/OxygenDynamicsV2/tree/pre-cleanup-20261124).
+The researcher approved the development-record cleanup on 24 November 2026. The complete earlier plan and evidence are preserved in the [pre-cleanup-20261124 tag](https://github.com/drfelixb/OxygenDynamicsV2/tree/pre-cleanup-20261124).

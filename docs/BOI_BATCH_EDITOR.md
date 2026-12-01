@@ -207,9 +207,10 @@ case variations such as `samplef` cannot substitute for `SampleF`.
 Choose **Check rows** to verify the batch. During checks, a progress window shows
 the recording name, how many recordings are being checked, and whether it is reading
 sources, checking attempt history or verifying saved results. Editing is
-temporarily disabled. Reading large movie files can take time; no analysis runs
-during these checks. The window closes and controls return after completion or
+temporarily disabled. The checks read the movie headers for image size and frame count. The window closes and controls return after completion or
 an error.
+
+The batch treats a file as unchanged while its full path, size and modification time match the saved record. Start measures the SHA-256 while copying each source and verifies the local copy before analysis, including any declaration that binds a tissue mask or acquisition settings to that movie. Later checks, exports and viewers reuse saved checksums in the run folder. The first comparison of an older run measures any missing checksum records and saves them for the next check.
 
 Select each row needing attention to read its specific problem and remedy in
 **Recording details**. The check reports missing or duplicate

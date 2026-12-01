@@ -27,7 +27,7 @@ assert(~any(ismissing(ids))&&all(strlength(strtrim(ids))>0)&&numel(unique(ids))=
 queueID=char(java.util.UUID.randomUUID());
 queueFolder=fullfile(OutputParent,['BOIBatch_' queueID]);
 working=Batch;working.OutputParent=queueFolder;
-[CheckedBatch,report,requests]=checkBOIBatch(working,[],ProgressFcn);
+[CheckedBatch,report,requests]=checkBOIBatch(working,ids,ProgressFcn);
 CheckedBatch.OutputParent=OutputParent;
 selected=ismember(CheckedBatch.Rows.BatchRowID,ids);
 ready=report.InputStatus=="Ready";
@@ -38,11 +38,7 @@ for k=1:numel(runRows)
     row=runRows(k);request=requests{row};attemptIDs(k)=string(char(java.util.UUID.randomUUID()));
     request.Options.OutputFolder=fullfile(queueFolder,'runs',['BOIRun_' char(attemptIDs(k))]);
     queuedRequests{k}=request;
-    for source=1:numel(request.Sources)
-        entry=dir(fullfile(request.Options.RecordingFolder,request.Sources(source).Name));
-        assert(numel(entry)==1&&~entry.isdir,'OxygenDynamics:BatchQueueChanged','A reviewed source is unavailable. Check this row again.');
-        copyBytes=copyBytes+entry.bytes;
-    end
+    copyBytes=copyBytes+sum([request.SourceIdentity.Bytes]);
 end
 [resolved,origins]=resolveBOIBatch(CheckedBatch);
 % Keep both prepared inputs and canonical original movie locations untouched.
@@ -50,14 +46,6 @@ end
 for row=1:height(resolved)
     if strlength(strtrim(resolved.Paths(row)))>0
         assertOutside(OutputParent,char(resolved.Paths(row)));
-        entries=dir(char(resolved.Paths(row)));
-        for entry=1:numel(entries)
-            [~,~,extension]=fileparts(entries(entry).name);
-            if ~entries(entry).isdir&&any(strcmpi(extension,{'.tif','.tiff'}))
-                original=char(java.io.File(fullfile(char(resolved.Paths(row)),entries(entry).name)).getCanonicalPath());
-                assertOutside(OutputParent,fileparts(original));
-            end
-        end
     end
 end
 for k=1:numel(queuedRequests)
@@ -78,7 +66,7 @@ Plan=struct('Schema','boi-batch-queue-plan-1','QueueID',queueID,'QueueFolder',qu
     'SelectedRowIDs',CheckedBatch.Rows.BatchRowID(selected),'RunRowIDs',CheckedBatch.Rows.BatchRowID(run), ...
     'ExcludedRowIDs',CheckedBatch.Rows.BatchRowID(excluded),'SkippedRowIDs',CheckedBatch.Rows.BatchRowID(skipped), ...
     'NotSelectedRowIDs',CheckedBatch.Rows.BatchRowID(~selected),'AttemptIDs',attemptIDs, ...
-    'Requests',{queuedRequests},'ResolvedRows',resolved,'Origins',origins,'Report',report, ...
+    'SkippedRequests',{requests(skipped)},'Requests',{queuedRequests},'ResolvedRows',resolved,'Origins',origins,'Report',report, ...
     'Counts',counts,'SourceCopyBytes',copyBytes,'AvailableDiskBytes',available,'RunAgain',RunAgain);
 Plan.PlanSHA256=boiBatchQueueDigest(Plan);
 end

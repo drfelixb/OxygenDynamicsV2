@@ -1,8 +1,9 @@
-function Request=prepareBOIRecordingRequest(Options)
+function Request=prepareBOIRecordingRequest(Options,headersOnly,Review)
 %PREPAREBOIRECORDINGREQUEST Read-only, shared GUI/batch settings boundary.
 % Required: RecordingFolder, OutputFolder (new), SampleHz, PixelSizeUm,
 % SupportProfile. Labels are optional and default explicitly to unspecified.
 setupOxygenDynamicsPath;
+if nargin<2,headersOnly=false;end
 required={'RecordingFolder','OutputFolder','SampleHz','PixelSizeUm','SupportProfile'};
 labels={'Mouse','Condition','DrugID','Genotype','Promoter'};
 assert(isstruct(Options)&&isscalar(Options)&&all(isfield(Options,required)), ...
@@ -46,13 +47,22 @@ assert(~strcmp(Options.OutputFolder,Options.RecordingFolder)&& ...
     ~startsWith(Options.OutputFolder,[Options.RecordingFolder filesep]), ...
     'OxygenDynamics:InvalidRunRequest','Keep the new run outside the source recording folder.');
 profile=getBOISupportProfile(struct('BOISupportProfile',Options.SupportProfile));
-Review=reviewBOIRecordingInput(Options.RecordingFolder,Options.SampleHz,Options.PixelSizeUm);
+if nargin<3 && headersOnly
+    files=validateOxygenRecording(Options.RecordingFolder,Options.SampleHz,Options.PixelSizeUm,false,struct());
+    Review=createBOIImportReview(files,Options.SampleHz,Options.PixelSizeUm,@(~)'');
+elseif nargin<3
+    Review=reviewBOIRecordingInput(Options.RecordingFolder,Options.SampleHz,Options.PixelSizeUm);
+end
 assert(Review.Files.IsValid&&Review.InputCompatible&&~startsWith(Review.Status,'held_'), ...
     'OxygenDynamics:RunInputHeld','Input preflight did not pass. %s',strjoin(Review.QC.Message,' '));
 params=createOxygenMasterParams(Options.PixelSizeUm,Options.SampleHz);
 if strcmp(profile,'craniotomy-roi-1')
     sz=[Review.Files.RawTiffInfo.Height Review.Files.RawTiffInfo.Width];
-    mask=resolveBOITissueSupport(Review.TissueSnapshot,sz,Review.RawSHA256);
+    rawHash=Review.RawSHA256;
+    if headersOnly && strcmp(Review.TissueSnapshot.State,'captured')
+        rawHash=Review.TissueDeclaration.RawSHA256;
+    end
+    mask=resolveBOITissueSupport(Review.TissueSnapshot,sz,rawHash);
     validateBOIDetectionMask(mask,sz);
     b=params.Pixel_frame;
     assert(all(sz>2*b),'OxygenDynamics:InvalidDetectionSupport','Recording is smaller than the existing sink border exclusion.');
@@ -66,7 +76,9 @@ end
 sources=struct('Name',{},'SHA256',{});
 for k=1:numel(paths)
     [~,name,ext]=fileparts(paths{k});
-    sources(k)=struct('Name',[name ext],'SHA256',oxygenFileSHA256(paths{k}));
+    hash='';
+    if ~headersOnly,hash=oxygenFileSHA256(paths{k});end
+    sources(k)=struct('Name',[name ext],'SHA256',hash);
 end
 context=createLegacyRecordingContext(Options.SampleHz,Options.Mouse,Options.Condition, ...
     Options.PixelSizeUm,Options.Genotype,Options.Promoter,Options.DrugID,NaN,NaN,NaN,'N',profile);
@@ -79,4 +91,16 @@ for f=fieldnames(Options)'
 end
 Request=struct('Schema','boi-recording-request-1','Options',Options,'Sources',sources, ...
     'Context',context,'AnalysisParams',params,'SettingOrigins',provenance,'InputReview',Review);
+Request.SourceIdentity=cellfun(@oxygenFileIdentity,paths);
+if headersOnly
+    % Use any previously measured digest to reject an already-known mismatch.
+    known=oxygenChecksumCache(Request.SourceIdentity(1),'');
+    for field={'MetadataSnapshot','TissueSnapshot'}
+        snapshot=Review.(field{1});
+        if ~isempty(known)&&strcmp(snapshot.State,'captured')
+            declaration=jsondecode(snapshot.RawJSON);
+            assert(strcmp(declaration.RawSHA256,known),'OxygenDynamics:RunInputHeld','Declaration belongs to another movie.');
+        end
+    end
+end
 end

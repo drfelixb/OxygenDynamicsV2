@@ -14,7 +14,7 @@ CSV and use it for later queues.
    The parent must already exist outside every source recording folder. Each
    queue and recording receives a new directory, preserving earlier outputs.
 3. Click **Review selected queue**. During the checks, the progress window shows
-   the recording and verification stage. Large movie files take time to read.
+   the selected recording and verification stage. Movie checks use the headers.
    Review the counts to start, skip and exclude, the output parent and the
    estimated space for the input copies. Results and temporary files take
    additional space. Use **Show details** for each recording's ID, settings and
