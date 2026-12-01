@@ -243,6 +243,7 @@ verifyEqual(t,ui.State().Report.ResultCheck(1),"Matches");
 verifyEqual(t,ui.State().Report.InputStatus(2),"Unchecked");verifyEqual(t,ui.GetBatch().Rows(2,:),before);
 verifyEmpty(t,ui.State().Requests{2});verifyEqual(t,ui.State().CheckProgress.CheckCount,1);
 verifyEmpty(t,ui.CheckDialog());verifyFalse(t,ui.State().Busy);
+ui.Advanced.Value=true;ui.Advanced.ValueChangedFcn(ui.Advanced,[]);
 ui.SelectRows(2);columns=string(ui.Table.ColumnName);data=ui.Table.Data;
 verifyEqual(t,string(data{2,columns=="Analysis status"}),"Check saved run");
 verifyEqual(t,string(ui.OpenRunButton.Enable),"on");
@@ -416,6 +417,7 @@ verifyEqual(t,string(ui.SupportProfile.Value),"whole-image");
 verifyFalse(t,ui.SharedConfirmed.Value);
 verifyTrue(t,any(strcmp(ui.Table.Data(:),'Automatic (default)')));
 ui.SelectRows(2);
+ui.Advanced.Value=true;ui.Advanced.ValueChangedFcn(ui.Advanced,[]);
 % UI figure layout is reported asynchronously by the desktop renderer.
 for attempt=1:40
     drawnow;

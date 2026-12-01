@@ -33,6 +33,10 @@ if height(Resolved)==0
 end
 originNames={'BOIBatchSampleFOrigin','BOIBatchPixelsizeOrigin','BOIBatchBOISupportProfileOrigin'};
 sharedNames={'BOIBatchSharedSampleF','BOIBatchSharedPixelsize','BOIBatchSharedBOISupportProfile'};
+if isfield(Batch.Shared,'CameraOffsetCounts') && strlength(string(Batch.Shared.CameraOffsetCounts))>0
+    fields{end+1}='CameraOffsetCounts';originNames{end+1}='BOIBatchCameraOffsetCountsOrigin';
+    sharedNames{end+1}='BOIBatchSharedCameraOffsetCounts';
+end
 for k=1:numel(fields)
     Resolved.(originNames{k})=Origins.(fields{k});
     Resolved.(sharedNames{k})=repmat(string(Batch.Shared.(fields{k})),height(Resolved),1);

@@ -11,6 +11,7 @@ assert(isstruct(Batch)&&isscalar(Batch)&&isfield(Batch,'Schema')&&strcmp(Batch.S
 checked=createBOIBatch(Batch.Rows,Batch.BaseFolder);
 Resolved=checked.Rows;
 fields={'SampleF','Pixelsize','BOISupportProfile'};
+if isfield(Batch.Shared,'CameraOffsetCounts') && strlength(string(Batch.Shared.CameraOffsetCounts))>0,fields{end+1}='CameraOffsetCounts';end
 assert(isstruct(Batch.Shared)&&isscalar(Batch.Shared)&&all(isfield(Batch.Shared,fields)), ...
     'OxygenDynamics:InvalidBatch','Shared settings must include SampleF, Pixelsize and BOISupportProfile.');
 assert(islogical(Batch.SharedConfirmed)&&isscalar(Batch.SharedConfirmed), ...

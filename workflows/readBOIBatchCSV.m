@@ -133,6 +133,10 @@ function Batch=restoreInheritance(Batch)
 fields={'SampleF','Pixelsize','BOISupportProfile'};
 originNames={'BOIBatchSampleFOrigin','BOIBatchPixelsizeOrigin','BOIBatchBOISupportProfileOrigin'};
 sharedNames={'BOIBatchSharedSampleF','BOIBatchSharedPixelsize','BOIBatchSharedBOISupportProfile'};
+if any(ismember({'BOIBatchCameraOffsetCountsOrigin','BOIBatchSharedCameraOffsetCounts'},Batch.Rows.Properties.VariableNames))
+    fields{end+1}='CameraOffsetCounts';originNames{end+1}='BOIBatchCameraOffsetCountsOrigin';
+    sharedNames{end+1}='BOIBatchSharedCameraOffsetCounts';
+end
 names=[originNames sharedNames {'BOIBatchSharedConfirmed'}];
 present=ismember(names,Batch.Rows.Properties.VariableNames);
 if ~any(present),return;end

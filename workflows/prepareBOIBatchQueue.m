@@ -1,4 +1,4 @@
-function [Plan,CheckedBatch]=prepareBOIBatchQueue(Batch,OutputParent,SelectedRowIDs,RunAgain,ProgressFcn)
+function [Plan,CheckedBatch]=prepareBOIBatchQueue(Batch,OutputParent,SelectedRowIDs,RunAgain,ProgressFcn,NewWorkingList)
 %PREPAREBOIBATCHQUEUE Review a finite sequential queue without creating output.
 % A saved working CSV is required. Only explicitly selected, currently ready
 % rows are runnable; verified matching completions are skipped unless RunAgain.
@@ -6,12 +6,15 @@ setupOxygenDynamicsPath;
 if nargin<3,SelectedRowIDs=Batch.Rows.BatchRowID;end
 if nargin<4,RunAgain=false;end
 if nargin<5,ProgressFcn=[];end
+if nargin<6,NewWorkingList=false;end
 assert(islogical(RunAgain)&&isscalar(RunAgain),'OxygenDynamics:InvalidBatchQueue','RunAgain must be a logical scalar.');
-assert(isfield(Batch,'FilePath')&&strlength(string(Batch.FilePath))>0&& ...
-    isfield(Batch,'FileSHA256')&&strlength(string(Batch.FileSHA256))>0, ...
-    'OxygenDynamics:BatchQueueSaveRequired','Save this batch CSV before reviewing its execution queue.');
-assert(isfile(Batch.FilePath)&&strcmp(oxygenFileSHA256(Batch.FilePath),Batch.FileSHA256), ...
-    'OxygenDynamics:BatchQueueChanged','The working CSV changed. Reopen/reconcile it and review the queue again.');
+if ~NewWorkingList || ~isempty(Batch.FilePath)
+    assert(isfield(Batch,'FilePath')&&strlength(string(Batch.FilePath))>0&& ...
+        isfield(Batch,'FileSHA256')&&strlength(string(Batch.FileSHA256))>0, ...
+        'OxygenDynamics:BatchQueueSaveRequired','Save this batch CSV before reviewing its execution queue.');
+    assert(isfile(Batch.FilePath)&&strcmp(oxygenFileSHA256(Batch.FilePath),Batch.FileSHA256), ...
+        'OxygenDynamics:BatchQueueChanged','The working CSV changed. Reopen/reconcile it and review the queue again.');
+end
 assert((ischar(OutputParent)&&isrow(OutputParent))||(isstring(OutputParent)&&isscalar(OutputParent)&&~ismissing(OutputParent)), ...
     'OxygenDynamics:InvalidBatchQueue','Choose one output parent folder.');
 assert(strlength(strtrim(string(OutputParent)))>0,'OxygenDynamics:InvalidBatchQueue','Choose one output parent folder.');

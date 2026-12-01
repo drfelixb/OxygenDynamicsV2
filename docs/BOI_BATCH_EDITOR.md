@@ -1,13 +1,28 @@
-# Prepare and run a BOI batch
+# Run a single-channel batch
 
-The **Batch recordings** window prepares recording lists, acquisition settings,
-optional metadata and links to existing results. Enter one recording folder per
-row, supply the required acquisition settings, then **Check rows**. The window
-can save and reopen the batch without hand editing CSV text.
+Start MATLAB in the project folder and enter `openBOIBatchEditor`. [One-page quick start](BOI_BATCH_QUICK_START.pdf)
 
-The recording list and its current selection stay visible when you switch
-tabs. The area below the list shows the selected tab. Scroll inside a tab to
-reach additional controls.
+## 1 Recordings
+
+Choose **Add folder…** or **Open list…**. Each row represents one recording folder containing one original TIFF and, optionally, one denoised TIFF. Enter the sampling rate and pixel size for the recording. To fill blank row cells together, enter the shared values and select **Use for blank cells**. A supplied camera offset is in original camera counts. Leave it blank when unavailable. Detection support defaults to the automatic tissue estimate.
+
+Click the rows to include, using Shift or Command/Ctrl to select several, or choose **Select all rows**. The status column gives the reason and a correction for a held recording. **Advanced → Recording details** shows the full diagnostic.
+
+## 2 Run
+
+Choose **Output folder…** once and click **Run all**. Review the counts to analyse and reuse, the rows held back and their reasons, the destination and storage. The movie-copy size is measured. Additional result and temporary storage depends on the detected events. Confirm once to start. The editor creates **Working list.csv** in the chosen folder, choosing a numbered name if needed. The list you opened retains its original contents.
+
+The progress line follows checks, recording analysis, combined automatic export, compact workbook and pocket traces. A failed recording is reported and the other ready recordings continue. **Stop after current recording** finishes the active recording. To continue, click **Run all** again with the same destination and selection. After closing MATLAB, reopen the working list saved in that folder. Reopening the original list with the same inputs and output folder also finds the saved working list. Each completed recording is verified before reuse. Missing exports can be written again. If a working list changes externally or retains an execution lock, follow the [recovery instructions](BOI_BATCH_EXECUTION.md) before resuming.
+
+## 3 Results
+
+The summary counts completed, reused, failed and held-back recordings. **Open compact workbook** opens the saved measurement tables. **Open trace tables** opens a workbook with a set of sheets for each condition. The Notes sheet identifies the condition, CSV folder and per-frame table location. All trace CSVs and figures are also available under **Open output folder**. [Pocket trace guide](POCKET_TRACES.md)
+
+If the same movie has conflicting mouse names or its TIFF cannot be located, the combined and compact exports finish. Choose **Review trace sources…** to open the existing preview, confirm the mouse or locate the matching movie. Any omission requires an explicit decision there.
+
+## Advanced and individual steps
+
+Expand **Advanced** to reach list tools, metadata, history, saved-run attachment, reviewed exports and the individual queue and export steps. The recording table remains visible while switching tabs.
 
 Use **Save as…** to create a working CSV before starting recordings. Use
 **Select ready**, open **Run**, choose an output parent and click **Review
@@ -23,7 +38,7 @@ queue runs one recording at a time and saves progress and outcomes to the
 working CSV. See [batch execution](BOI_BATCH_EXECUTION.md) for storage, stop,
 retry and recovery.
 
-After completion, open **Automatic export** or click **Stats / export…**.
+After completion, open **Automatic export** or click **Advanced → List tools → Automatic export…**.
 **Review combined export** shows the included and excluded counts and the new
 output path. Expand **Show details** to check individual recordings and
 exclusion reasons. Click **Export workbook** to confirm the reviewed preview
@@ -119,7 +134,7 @@ setupOxygenDynamicsPath;
 openBOIBatchEditor;
 ```
 
-Use **Open CSV** to open an existing list. Opening a CSV does not start checking or
+Use **Open list…** to open an existing list. Opening a CSV does not start checking or
 analysis. A CSV can also be supplied directly:
 
 ```matlab
@@ -148,7 +163,7 @@ CSV. The imported CSV stays intact.
    matching denoised movie. The check reports ambiguous or unavailable sources.
 2. Enter **Sampling rate (Hz)** and **Pixel size (µm/pixel)** for each recording.
    For values shared across recordings, fill the fields above the list and
-   select **Confirm shared overrides**. Changing a shared setting clears
+   select **Use for blank cells**. Changing a shared setting clears
    confirmation. Confirmed shared values fill blank fields.
 3. **Automatic tissue estimate** is the default **Detection support**. A
    confirmed shared support choice applies to rows with blank support. An
@@ -331,7 +346,7 @@ b = readBOIBatchCSV(csvPath);
 ```
 
 `createBOIBatch(inputTable, baseFolder)` creates a draft from a table.
-`b.Shared` holds text fields `SampleF`, `Pixelsize` and `BOISupportProfile`;
+`b.Shared` holds text fields `SampleF`, `Pixelsize`, `BOISupportProfile` and optional `CameraOffsetCounts`;
 set `b.SharedConfirmed=true` only after explicitly confirming them.
 For defaulted support, `resolveBOIBatch` returns `whole-image` and records
 `default` as its origin. The run request carries both the effective value and
@@ -346,7 +361,7 @@ to review and run selected ready recordings through the existing workflow.
 
 ## Queue and attempt history
 
-**Run selected…** opens the **Run** tab. **Select ready** selects technically
+**Advanced → List tools → Review queue…** opens the **Run** tab. **Select ready** selects technically
 prepared rows. Expand **Show details** to see held and verified skipped rows,
 recording IDs, effective settings and exact destinations. **Run again in new
 folders** requests fresh attempts explicitly. **Stop after current recording**

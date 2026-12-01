@@ -62,6 +62,7 @@ folders = compose("condition_%03d",(1:numel(conditions))');
 index = table(conditions,folders,'VariableNames',{'Condition','Folder'});
 writetable(index,fullfile(stage,'Conditions.csv'));
 eventsByCondition = cell(height(index),1);
+frameCounts=zeros(height(index),1);
 for ci = 1:height(index)
     condition = index.Condition(ci);
     dest = fullfile(stage,index.Folder(ci));
@@ -115,12 +116,13 @@ for ci = 1:height(index)
     writetable(rows(members,:),fullfile(dest,'Recording_sources.csv'));
     if ~isempty(progress), progress("Summarizing traces and writing figures for "+condition+"…"); end
     nearbySummaries(events,traces,dest,condition);
-    exportPocketTraceFigures(dest,dest,MakeFigures=makeFigures,CombinedCSV=rawCSV,Condition=condition);
+    [~,frameCounts(ci)]=exportPocketTraceFigures(dest,dest,MakeFigures=makeFigures,CombinedCSV=rawCSV,Condition=condition);
     if makeFigures && ~isempty(events), nearbyFigures(dest,condition); end
     rows.GeometryFile(members) = fullfile(index.Folder(ci),rows.GeometryFile(members));
     rows.TraceFile(members) = fullfile(index.Folder(ci),rows.TraceFile(members));
     eventsByCondition{ci} = events;
 end
+writePocketTraceWorkbook(stage,index,rawCSV,frameCounts);
 events = vertcat(eventsByCondition{:});
 assert(numel(unique(events.PocketKey))==height(events),'Duplicate pocket keys in output.');
 writetable(events,fullfile(stage,'Pocket_index.csv'));

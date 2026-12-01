@@ -1,6 +1,7 @@
-function fig = openPocketTracePreview(exportFolder)
+function fig = openPocketTracePreview(exportFolder,onComplete)
 %OPENPOCKETTRACEPREVIEW Resolve label conflicts and unavailable original TIFFs.
 setupOxygenDynamicsPath;
+if nargin<2,onComplete=[];end
 fig = uifigure('Name','Pocket traces | Automatic','Position',[100 100 1120 500]);
 g = uigridlayout(fig,[4 5]);
 g.RowHeight = {46,'1x',36,56};
@@ -117,6 +118,7 @@ end
         setBusy(true); status.Value={'Extracting raw traces and making figures…'}; drawnow;
         try
             result=exportAutomaticPocketTraces(plan,plan.ExportFolder,table(),unique(r.SourceSHA256(unavailable)),true,@showProgress);
+            if ~isempty(onComplete),onComplete(result,plan);end
             status.Value={char("Completed Automatic pocket traces: "+result)};
             run.Text='Open results folder'; run.Enable='on';
         catch err

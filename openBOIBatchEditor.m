@@ -1,8 +1,9 @@
-function [Fig,UI]=openBOIBatchEditor(InitialBatch)
+function [Fig,UI]=openBOIBatchEditor(InitialBatch,ConfirmRunAll)
 %OPENBOIBATCHEDITOR Prepare and run explicitly confirmed recording queues.
 % InitialBatch may be a batch struct, an input table or a CSV path. Opening a
 % CSV never starts analysis. A saved working CSV is required for run outcomes.
 setupOxygenDynamicsPath;
+if nargin<2,ConfirmRunAll=@confirmRunAll;end
 if nargin<1||isempty(InitialBatch)
     Batch=createBOIBatch();
 elseif ischar(InitialBatch)||isstring(InitialBatch)
@@ -16,7 +17,7 @@ State=struct('Batch',Batch,'Report',table(),'Requests',{{}}, ...
     'SelectedRows',[],'VisibleMetadata',{{}},'Dirty',false,'Busy',false, ...
     'Running',false,'StopRequested',false,'QueuePlan',[],'QueueConfirmed',false,'Outcome',[], ...
     'CheckProgress',[],'StatsPlan',[],'StatsConfirmed',false,'StatsResult',[],'StatsHandoff',[]);
-checkDialog=[];
+checkDialog=[];lastAll=[];State.RunAllResult=[];
 importActive=false;importConverted=0;importPathSummary=[];importLastPaths=strings(0,1);
 acquisition={'SampleF','Pixelsize','BOISupportProfile'};
 importSettings=acquisition(1:2);
@@ -31,52 +32,50 @@ Fig=uifigure('Name','Batch recordings','Position',[70 70 1120 800]);
 Fig.CloseRequestFcn=@closeWindow;
 imaging=uimenu(Fig,'Text','Imaging mode');
 uimenu(imaging,'Text','Multichannel batch from CSV…','MenuSelectedFcn',@(~,~)openBOIMultichannelBatch());
-g=uigridlayout(Fig,[7 1]);g.Padding=[10 10 10 10];g.RowSpacing=7;
-g.RowHeight={34,24,76,32,'1x','2x',28};
-top=uigridlayout(g,[1 8]);top.Padding=[0 0 0 0];
-top.ColumnWidth={'1x',65,80,65,80,100,115,125};
-titleLabel=uilabel(top,'Text','Batch recordings','FontSize',18,'FontWeight','bold');
-newButton=uibutton(top,'Text','New','ButtonPushedFcn',@newCallback);
-openButton=uibutton(top,'Text','Open CSV','ButtonPushedFcn',@openCallback);
-saveButton=uibutton(top,'Text','Save','ButtonPushedFcn',@saveCallback);
-saveAsButton=uibutton(top,'Text','Save as…','ButtonPushedFcn',@saveAsCallback);
-checkButton=uibutton(top,'Text','Check rows','ButtonPushedFcn',@checkCallback);
-queueButton=uibutton(top,'Text','Run selected…','ButtonPushedFcn',@queueCallback);
-statsButton=uibutton(top,'Text','Stats / export…','ButtonPushedFcn',@statsTabCallback);
-fileLabel=uilabel(g,'Text','','Interpreter','none','WordWrap','on');
-settings=uipanel(g,'Title','Shared settings');
-sg=uigridlayout(settings,[2 6]);sg.Padding=[8 3 8 3];sg.RowSpacing=3;
-sg.RowHeight={23,25};sg.ColumnWidth={110,90,140,90,108,'1x'};
-uilabel(sg,'Text','Sampling rate (Hz)');
-sample=uieditfield(sg,'text','ValueChangedFcn',@sharedChanged);
-uilabel(sg,'Text','Pixel size (µm/pixel)');
-pixels=uieditfield(sg,'text','ValueChangedFcn',@sharedChanged);
-uilabel(sg,'Text','Detection support');
+g=uigridlayout(Fig,[6 1]);g.Padding=[12 10 12 10];g.RowSpacing=6;
+g.RowHeight={'1x',100,86,28,0,24};
+recordings=uipanel(g,'Title','1 Recordings','FontWeight','bold','FontSize',15);
+rg=uigridlayout(recordings,[3 1]);rg.Padding=[6 2 6 6];rg.RowSpacing=4;rg.RowHeight={30,55,'1x'};
+bar=uigridlayout(rg,[1 5]);bar.Padding=[0 0 0 0];bar.ColumnWidth={110,110,100,125,'1x'};
+addButton=uibutton(bar,'Text','Add folder…','ButtonPushedFcn',@addFolderCallback);
+openButton=uibutton(bar,'Text','Open list…','ButtonPushedFcn',@openCallback);
+allRows=uibutton(bar,'Text','Select all rows','ButtonPushedFcn',@selectAllRows);
+selectionLabel=uilabel(bar,'Text','No rows selected');
+fileLabel=uilabel(bar,'Text','','HorizontalAlignment','right','Interpreter','none');
+sg=uigridlayout(rg,[2 6]);sg.Padding=[0 0 0 0];sg.RowSpacing=1;sg.RowHeight={20,27};
+sg.ColumnWidth={150,150,155,210,185,'1x'};
+for item={'Sampling rate (Hz)','Pixel size (µm/pixel)','Camera offset (counts)','Detection support'}
+    uilabel(sg,'Text',item{1});
+end
+sample=uieditfield(sg,'text','ValueChangedFcn',@sharedChanged);place(sample,2,1);
+pixels=uieditfield(sg,'text','ValueChangedFcn',@sharedChanged);place(pixels,2,2);
+offset=uieditfield(sg,'text','ValueChangedFcn',@sharedChanged);place(offset,2,3);
 support=uidropdown(sg,'Items',{'Automatic tissue estimate','Reviewed craniotomy ROI'}, ...
-    'ItemsData',{'whole-image','craniotomy-roi-1'},'Value','whole-image', ...
-    'ValueChangedFcn',@sharedChanged);
-support.Tooltip=sprintf(['Automatic tissue estimate uses image intensity. Review the estimated edge visually.\n' ...
-    'Detections can extend beyond the estimated tissue edge; inspect the estimate after analysis.\n' ...
-    'Reviewed craniotomy ROI uses a matching source-bound reviewed tissue mask.']);
-confirmation=uicheckbox(sg,'Text','Confirm shared overrides', ...
-    'ValueChangedFcn',@sharedConfirmed);place(confirmation,2,[1 2]);
-settingsHint=uilabel(sg,'Text','Overrides fill blank cells. Detection support defaults to Automatic tissue estimate.', ...
-    'WordWrap','on');place(settingsHint,2,[3 6]);
-actions=uigridlayout(g,[1 8]);actions.Padding=[0 0 0 0];
-actions.ColumnWidth={100,100,85,75,85,150,100,'1x'};
-addButton=uibutton(actions,'Text','Add folder…','ButtonPushedFcn',@addFolderCallback);
-pasteButton=uibutton(actions,'Text','Paste paths…','ButtonPushedFcn',@pasteCallback);
-deleteButton=uibutton(actions,'Text','Delete rows','ButtonPushedFcn',@deleteCallback);
-upButton=uibutton(actions,'Text','Move up','ButtonPushedFcn',@upCallback);
-downButton=uibutton(actions,'Text','Move down','ButtonPushedFcn',@downCallback);
-resetButton=uibutton(actions,'Text','Use shared for selection','ButtonPushedFcn',@resetCallback);
-selectReadyButton=uibutton(actions,'Text','Select ready','ButtonPushedFcn',@selectReadyCallback);
-selectionLabel=uilabel(actions,'Text','No rows selected','Interpreter','none');
-rowsTable=uitable(g,'Data',cell(0,numel(essential)),'RowName','numbered', ...
+    'ItemsData',{'whole-image','craniotomy-roi-1'},'Value','whole-image','ValueChangedFcn',@sharedChanged);place(support,2,4);
+support.Tooltip='The automatic estimate uses image intensity. Check its edge after analysis.';
+confirmation=uicheckbox(sg,'Text','Use for blank cells','ValueChangedFcn',@sharedConfirmed);place(confirmation,2,5);
+rowsTable=uitable(rg,'Data',cell(0,numel(essential)),'RowName','numbered', ...
     'CellSelectionCallback',@tableSelection,'CellEditCallback',@tableEdit);
 rowsTable.Tooltip=sprintf(['Blank cells inherit confirmed shared settings. Detection support otherwise uses the automatic estimate.\n' ...
     'Choose the displayed default or shared support option to clear a row override.']);
-tabs=uitabgroup(g);
+runPanel=uipanel(g,'Title','2 Run','FontWeight','bold','FontSize',15);
+runGrid=uigridlayout(runPanel,[2 4]);runGrid.Padding=[6 2 6 4];runGrid.RowHeight={30,24};
+runGrid.ColumnWidth={145,'1x',120,205};
+outputButton=uibutton(runGrid,'Text','Output folder…','ButtonPushedFcn',@outputCallback);
+outputParent=uieditfield(runGrid,'text','Placeholder','Choose the folder for the working list and results','ValueChangedFcn',@outputChanged);
+allButton=uibutton(runGrid,'Text','Run all','FontWeight','bold','ButtonPushedFcn',@runAllCallback);
+stopButton=uibutton(runGrid,'Text','Stop after current recording','Enable','off','ButtonPushedFcn',@stopCallback);
+allProgress=uilabel(runGrid,'Text','Select recordings and choose an output folder.','Interpreter','none');place(allProgress,2,[1 4]);
+resultsPanel=uipanel(g,'Title','3 Results','FontWeight','bold','FontSize',15);
+resultGrid=uigridlayout(resultsPanel,[2 4]);resultGrid.Padding=[6 0 6 0];resultGrid.RowSpacing=2;
+resultGrid.RowHeight={23,27};resultGrid.ColumnWidth={180,155,175,'1x'};
+summary=uilabel(resultGrid,'Text','Results will appear here.','Interpreter','none');place(summary,1,[1 4]);
+allCompact=uibutton(resultGrid,'Text','Open compact workbook','Enable','off','ButtonPushedFcn',@(~,~)guarded(@()statsFolder.OpenFile(lastAll.Compact)));
+allTraces=uibutton(resultGrid,'Text','Open trace tables','Enable','off','ButtonPushedFcn',@openTraces);
+allFolder=uibutton(resultGrid,'Text','Open output folder','Enable','off','ButtonPushedFcn',@(~,~)guarded(@()java.awt.Desktop.getDesktop().open(java.io.File(char(lastAll.Parent)))));
+advBar=uigridlayout(g,[1 2]);advBar.Padding=[0 0 0 0];advBar.ColumnWidth={125,'1x'};
+advanced=uibutton(advBar,'state','Text','Advanced','ValueChangedFcn',@(~,~)showAdvanced());
+tabs=uitabgroup(g,'Visible','off');
 detailsTab=uitab(tabs,'Title','Recording details');
 dg=uigridlayout(detailsTab,[2 3]);dg.RowHeight={28,'1x'};
 dg.ColumnWidth={155,160,'1x'};dg.Padding=[5 5 5 5];dg.RowSpacing=4;
@@ -101,9 +100,8 @@ metadataHint=uilabel(mg,'Text','Select recordings above to apply optional metada
 queueTab=uitab(tabs,'Title','Run');
 qg=uigridlayout(queueTab,[8 4]);qg.Padding=[6 6 6 6];qg.RowSpacing=5;qg.Scrollable='on';
 qg.ColumnWidth={185,205,'1x',180};qg.RowHeight={30,30,28,40,32,34,0,'1x'};
-outputButton=uibutton(qg,'Text','Choose output parent…','ButtonPushedFcn',@outputCallback);
-outputParent=uieditfield(qg,'text','Placeholder','Existing parent folder for fresh recording attempts', ...
-    'ValueChangedFcn',@outputChanged);place(outputParent,1,[2 4]);
+queueFolderButton=uibutton(qg,'Text','Choose output folder…','ButtonPushedFcn',@outputCallback);
+queueFolderLabel=uilabel(qg,'Text','Choose a folder in 2 Run.','Interpreter','none');place(queueFolderLabel,1,[2 4]);
 runAgain=uicheckbox(qg,'Text','Run again in new folders, including verified results','ValueChangedFcn',@queueOptionsChanged);place(runAgain,2,[1 2]);
 reviewQueueButton=uibutton(qg,'Text','Review selected queue','ButtonPushedFcn',@reviewQueueCallback);place(reviewQueueButton,2,4);
 queuePreview=uilabel(qg,'Text','No queue reviewed','FontWeight','bold','FontSize',15, ...
@@ -111,7 +109,6 @@ queuePreview=uilabel(qg,'Text','No queue reviewed','FontWeight','bold','FontSize
 queueEstimate=uilabel(qg,'Text','Select recordings, choose an output folder and review the queue.', ...
     'WordWrap','on','Interpreter','none');place(queueEstimate,4,[1 4]);
 runQueueButton=uibutton(qg,'Text','Start recordings','FontWeight','bold','Enable','off','ButtonPushedFcn',@runQueueCallback);place(runQueueButton,5,1);
-stopButton=uibutton(qg,'Text','Stop after current recording','Enable','off','ButtonPushedFcn',@stopCallback);place(stopButton,5,2);
 queueDetailsButton=uibutton(qg,'Text','Show details','Enable','off','ButtonPushedFcn',@toggleQueueDetails);place(queueDetailsButton,5,4);
 queueStatus=uilabel(qg,'Text','','WordWrap','on','Interpreter','none');place(queueStatus,6,[1 4]);
 queueDetails=uitextarea(qg,'Editable','off','Visible','off');place(queueDetails,7,[1 4]);
@@ -174,9 +171,23 @@ pathExample=uilabel(ig,'Text','','WordWrap','on','Interpreter','none');place(pat
 prefixLabel=uilabel(ig,'Text','Original folder prefix');place(prefixLabel,8,1);
 importPrefix=uieditfield(ig,'text','Placeholder','Beginning of the original paths');place(importPrefix,8,2);
 mapImportButton=uibutton(ig,'Text','Choose local folder…','ButtonPushedFcn',@mapImportCallback);place(mapImportButton,8,3);
-status=uilabel(g,'Text','Prepare and check rows, then review a selected queue before starting analysis.', ...
+listTab=uitab(tabs,'Title','List tools');
+lg=uigridlayout(listTab,[3 6]);lg.RowHeight={30,30,'1x'};lg.ColumnWidth={110,110,115,130,140,'1x'};
+newButton=uibutton(lg,'Text','New list','ButtonPushedFcn',@newCallback);
+saveButton=uibutton(lg,'Text','Save','ButtonPushedFcn',@saveCallback);
+saveAsButton=uibutton(lg,'Text','Save as…','ButtonPushedFcn',@saveAsCallback);
+checkButton=uibutton(lg,'Text','Check rows','ButtonPushedFcn',@checkCallback);
+queueButton=uibutton(lg,'Text','Review queue…','ButtonPushedFcn',@queueCallback);
+statsButton=uibutton(lg,'Text','Automatic export…','ButtonPushedFcn',@statsTabCallback);
+pasteButton=uibutton(lg,'Text','Paste paths…','ButtonPushedFcn',@pasteCallback);
+deleteButton=uibutton(lg,'Text','Delete rows','ButtonPushedFcn',@deleteCallback);
+upButton=uibutton(lg,'Text','Move up','ButtonPushedFcn',@upCallback);
+downButton=uibutton(lg,'Text','Move down','ButtonPushedFcn',@downCallback);
+selectReadyButton=uibutton(lg,'Text','Select ready','ButtonPushedFcn',@selectReadyCallback);
+resetButton=uibutton(lg,'Text','Use shared for selection','ButtonPushedFcn',@resetCallback);
+status=uilabel(g,'Text','Add folders or open a list to begin.', ...
     'Interpreter','none','WordWrap','on');
-lockedControls={newButton,openButton,saveButton,saveAsButton,checkButton,queueButton, ...
+lockedControls={allRows,allButton,offset,advanced,queueFolderButton,newButton,openButton,saveButton,saveAsButton,checkButton,queueButton, ...
     sample,pixels,support,confirmation,addButton,pasteButton,deleteButton,upButton,downButton, ...
     resetButton,selectReadyButton,rowsTable,attachButton,openRunButton,fieldChoice,fieldValue, ...
     applyButton,showFieldButton,customName,customButton,hideButton,outputButton,outputParent, ...
@@ -212,6 +223,9 @@ UI=struct('State',@getState,'GetBatch',@getBatch,'SetBatch',@setBatch, ...
     'StatsDetails',statsDetails,'StatsDetailsButton',statsDetailsButton,'StatsSummary',statsSummary,'StatsOutcome',statsOutcome,'StatsDestination',statsDestination, ...
     'OpenStatsButton',openStatsButton,'PocketTracesButton',pocketButton,'ReopenStatsButton',reopenStatsButton,'OpenStatsFolderButton',openStatsFolderButton,'CopyStatsPathButton',copyStatsPathButton, ...
     'StatsExportFolder',statsFolder,'ReviewedExport',reviewedExport,'ReviewedExportTab',reviewedTab,'CompactExport',compactExport,'CompactExportTab',compactTab);
+UI.RunAllButton=allButton;UI.Advanced=advanced;UI.RunAllProgress=allProgress;UI.RunAllSummary=summary;
+UI.Sections=[recordings runPanel resultsPanel];UI.TraceTablesButton=allTraces;UI.CompactButton=allCompact;
+UI.CameraOffset=offset;UI.OutputFolderButton=allFolder;
 UI.ImportTab=importTab;UI.ImportSummary=importSummary;UI.ImportFeedback=importFeedback;
 UI.ImportRate=importFields{1};UI.ImportPixelSize=importFields{2};
 UI.ApplyImportSettingsButton=applyImportButton;UI.MapImportPaths=@mapImportPaths;UI.ImportPrefix=importPrefix;
@@ -219,6 +233,90 @@ if ismember('Mouse',Batch.Rows.Properties.VariableNames),State.VisibleMetadata={
 if isfield(Batch,'OutputParent'),outputParent.Value=char(string(Batch.OutputParent));end
 syncShared();invalidate([]);State.Dirty=false;refresh();
 if isfield(Batch,'PathImport'),startImport();end
+
+function showAdvanced()
+        tabs.Visible=onoff(advanced.Value);
+        if advanced.Value,g.RowHeight={'1x',100,86,28,270,24};
+        else,g.RowHeight={'1x',100,86,28,0,24};end
+        refresh();
+    end
+    function runAllCallback(~,~)
+        guarded(@startAll);
+    end
+    function startAll()
+        assertIdle();requireSelection(State.SelectedRows);
+        if isempty(strtrim(outputParent.Value)),outputCallback();end
+        if isempty(strtrim(outputParent.Value)),return;end
+        invalidateQueue('Run all started');State.StopRequested=false;
+        setBusy(true,false);cleanup=onCleanup(@()setBusy(false,false));
+        ids=State.Batch.Rows.BatchRowID(State.SelectedRows);
+        [b,out]=runBOIBatchAll(State.Batch,outputParent.Value,ids,@askOnce,@showProgress,@shouldStop);
+        if out.Status=="cancelled"
+            allProgress.Text='Cancelled before starting.';return
+        end
+        State.Batch=b;State.Report=reportFromBatch(b);State.Dirty=false;lastAll=out;State.RunAllResult=out;
+        summary.Text=sprintf('%d completed  ·  %d reused  ·  %d failed  ·  %d held back', ...
+            numel(out.Completed),numel(out.Reused),numel(out.Failed),numel(out.Held));
+        if ~isempty(out.Pending),summary.Text=sprintf('%s  ·  %d pending',summary.Text,numel(out.Pending));end
+        if out.Message~="",allProgress.Text=char(out.Message);
+        else,allProgress.Text='Finished';end
+        allProgress.Tooltip=allProgress.Text;
+        status.Text=['Working list: ' b.FilePath];
+        syncResults();refresh();
+        function yes=askOnce(plan)
+            State.Report=plan.Report;State.Batch.Rows.InputStatus=plan.BatchSnapshot.Rows.InputStatus;
+            State.Batch.Rows.AnalysisStatus=plan.BatchSnapshot.Rows.AnalysisStatus;
+            State.Batch.Rows.ResultCheck=plan.BatchSnapshot.Rows.ResultCheck;
+            State.Batch.Rows.Message=plan.BatchSnapshot.Rows.Message;refresh();
+            yes=ConfirmRunAll(plan);
+        end
+        function showProgress(message,current)
+            if startsWith(message,'2 of 5')
+                State.Batch=current;State.Running=true;
+                stopButton.Enable=onoff(~State.StopRequested);
+            else
+                State.Running=false;stopButton.Enable='off';
+            end
+            allProgress.Text=message;drawnow limitrate;
+        end
+    end
+    function yes=confirmRunAll(plan)
+        lines=[compose('%d recordings to analyse · %d completed recordings to reuse · %d held back', ...
+            plan.Counts.Run,plan.Counts.Skipped,plan.Counts.Excluded); ...
+            "Output folder: "+string(plan.OutputParent); ...
+            compose('Movie copies need %.1f MiB. Results and temporary files need additional space.',plan.SourceCopyBytes/2^20)];
+        if isfinite(plan.AvailableDiskBytes),lines(end+1)=compose('Available space: %.1f GiB.',plan.AvailableDiskBytes/2^30);end
+        for ri=reshape(find(ismember(plan.Report.BatchRowID,plan.ExcludedRowIDs)),1,[])
+            lines(end+1)=sprintf('Row %d · %s · %s',ri,rowLabel(ri,false),boiBatchRowReason(plan.Report.Message(ri)));
+        end
+        answer=uiconfirm(Fig,strjoin(lines,newline),'Run selected recordings?', ...
+            'Options',{'Run all','Cancel'},'DefaultOption',2,'CancelOption',2,'Interpreter','none');
+        yes=strcmp(answer,'Run all');
+    end
+    function syncResults()
+        ready=~isempty(lastAll)&&~State.Busy;
+        allCompact.Enable=onoff(ready&&isfile(lastAll.Compact));
+        allTraces.Enable=onoff(ready&&(lastAll.TraceDecision||isfolder(lastAll.Traces)));
+        allFolder.Enable=onoff(ready&&isfolder(lastAll.Parent));
+        allTraces.Text='Open trace tables';
+        if ~isempty(lastAll)&&lastAll.TraceDecision,allTraces.Text='Review trace sources…';end
+        if isempty(lastAll),summary.Text='Results will appear here.';end
+    end
+    function openTraces(~,~)
+        if lastAll.TraceDecision
+            folder=lastAll.Combined;
+            guarded(@()openPocketTracePreview(folder,@tracesFinished));
+        else
+            guarded(@()statsFolder.OpenFile(fullfile(lastAll.Traces,'Pocket_and_nearby_tissue.xlsx')));
+        end
+        function tracesFinished(result,plan)
+            boiRunAllReceipt('save',plan.ExportFolder,'Traces',plan.SelectionDigest,result);
+            if ~isempty(lastAll)&&lastAll.Combined==plan.ExportFolder
+                lastAll.Traces=result;lastAll.TraceDecision=false;lastAll.Message="";
+                State.RunAllResult=lastAll;allProgress.Text='Trace tables saved.';syncResults();
+            end
+        end
+    end
 
     function s=getState()
         s=State;
@@ -232,6 +330,7 @@ if isfield(Batch,'PathImport'),startImport();end
         assert(isstruct(b)&&isfield(b,'Rows'),'OxygenDynamics:InvalidBatch','Supply a BOI batch or input table.');
         importActive=false;importConverted=0;importPathSummary=[];importLastPaths=strings(0,1);
         tabs.SelectedTab=detailsTab;
+        lastAll=[];State.RunAllResult=[];syncResults();
         State.Batch=b;State.SelectedRows=[];State.Report=table();State.Requests={};
         State.VisibleMetadata={};State.Outcome=[];runAgain.Value=false;
         if ismember('Mouse',b.Rows.Properties.VariableNames),State.VisibleMetadata={'Mouse'};end
@@ -265,7 +364,7 @@ if isfield(Batch,'PathImport'),startImport();end
         State.Dirty=State.Dirty||importConverted>0;
         refresh();
         if any(missingImportSettings(),'all')||~isempty(importPathSummary.NeedsMapping)
-            tabs.SelectedTab=importTab;
+            advanced.Value=true;showAdvanced();tabs.SelectedTab=importTab;
             showBatchStatus('Finish CSV setup, then Check rows.');
         elseif importConverted>0
             showBatchStatus(sprintf('Updated path format for %d recordings. Check rows to verify the folders.',importConverted));
@@ -453,7 +552,11 @@ if isfield(Batch,'PathImport'),startImport();end
         end
         n=height(State.Batch.Rows);State.Batch.Rows=[State.Batch.Rows;added.Rows(:,allNames)];
         State.SelectedRows=n+(1:numel(paths));invalidate([]);refresh();
-        showBatchStatus(sprintf('Added %d recording folders. Check rows after entering the acquisition settings.',numel(paths)));
+        showBatchStatus(sprintf('Added %d recording folders. Enter the acquisition settings and choose Run all.',numel(paths)));
+    end
+    function selectAllRows(~,~)
+        indices=1:height(State.Batch.Rows);selectRows(indices);
+        if ~isempty(indices),rowsTable.Selection=[indices' ones(numel(indices),1)];end
     end
     function selectRows(indices)
         assertIdle();
@@ -477,6 +580,7 @@ if isfield(Batch,'PathImport'),startImport();end
         for k=1:numel(acquisition)
             name=acquisition{k};if isfield(shared,name),State.Batch.Shared.(name)=char(string(shared.(name)));end
         end
+        if isfield(shared,'CameraOffsetCounts'),State.Batch.Shared.CameraOffsetCounts=char(string(shared.CameraOffsetCounts));end
         State.Batch.SharedConfirmed=logical(confirmed);syncShared();invalidate([]);refresh();
     end
     function addColumn(name)
@@ -508,7 +612,11 @@ if isfield(Batch,'PathImport'),startImport();end
         assertIdle();
         if nargin<1,indices=State.SelectedRows;end
         requireSelection(indices);
-        for k=1:numel(acquisition),State.Batch.Rows.(acquisition{k})(indices)="";end
+        fields=acquisition;
+        if isfield(State.Batch.Shared,'CameraOffsetCounts')&&strlength(string(State.Batch.Shared.CameraOffsetCounts))>0
+            fields{end+1}='CameraOffsetCounts';
+        end
+        for k=1:numel(fields),State.Batch.Rows.(fields{k})(indices)="";end
         invalidate(indices);refresh();
         showBatchStatus('Selected row overrides cleared. Confirm the shared settings, then Check rows.');
     end
@@ -586,7 +694,7 @@ if isfield(Batch,'PathImport'),startImport();end
         if ~isempty(indices),State.Batch.Rows.Message(indices)="";end
         State.Dirty=true;
         if ~startsWith(queueStatus.Text,'Queue review cancelled')
-            status.Text='Inputs changed. Check rows to verify current readiness and saved results.';
+            status.Text='Select recordings and choose Run all to check their inputs and saved results.';
         end
     end
     function assertIdle()
@@ -600,6 +708,7 @@ if isfield(Batch,'PathImport'),startImport();end
         end
         reviewedExport.SetBusy(busy);compactExport.SetBusy(busy);
         stopButton.Enable=onoff(busy&&running&&~State.StopRequested);
+        syncResults();
         syncQueueStart();
         syncStatsControls();
         if ~busy
@@ -810,15 +919,9 @@ if isfield(Batch,'PathImport'),startImport();end
         end
         I=State.StatsResult.Included;rows=State.Batch.Rows;
         if ~all(ismember({'RecordingID','BatchRowID'},I.Properties.VariableNames)),return;end
-        [m,ix]=ismember(string(I.BatchRowID),string(rows.BatchRowID));
+        m=ismember(string(I.BatchRowID),string(rows.BatchRowID));
         if ~all(m),b.FilePath='';return;end
-        allowed={'Mouse','Experiment','SessionID','Session','Condition','DrugID','Genotype','Promoter','PuffStim','FieldOfViewID','ControlRecordingID', ...
-            'RecordingLabel','RecordingDate','Sex','AgeDays','BrainRegion','Project','Operator','Notes','Camera','ExposureTime_ms','Gain','Binning', ...
-            'Treatment','Dose','DoseUnit','Route','TreatmentTime','TimeSinceTreatment_min'};
-        names=intersect(allowed,rows.Properties.VariableNames,'stable');b.Metadata=rows(ix,names);b.Metadata.RecordingID=string(I.RecordingID);
-        if ismember('Session',b.Metadata.Properties.VariableNames)&&~ismember('SessionID',b.Metadata.Properties.VariableNames)
-            b.Metadata.SessionID=b.Metadata.Session;b.Metadata.Session=[];
-        end
+        b.Metadata=boiCompactBatchMetadata(rows,I);
     end
     function beginCompactExport(message)
         assertIdle();setBusy(true,false);
@@ -896,8 +999,9 @@ if isfield(Batch,'PathImport'),startImport();end
     function setOutputParent(path)
         assertIdle();value=char(string(path));
         changed=~isfield(State.Batch,'OutputParent')||~strcmp(value,State.Batch.OutputParent);
-        outputParent.Value=value;State.Batch.OutputParent=value;
+        outputParent.Value=value;queueFolderLabel.Text=value;State.Batch.OutputParent=value;
         if changed,invalidateQueue('the output folder changed');end
+        showDetails();
     end
     function indices=selectReady()
         assertIdle();
@@ -1121,6 +1225,7 @@ if isfield(Batch,'PathImport'),startImport();end
     end
     function syncShared()
         sample.Value=char(string(State.Batch.Shared.SampleF));pixels.Value=char(string(State.Batch.Shared.Pixelsize));
+        offset.Value='';if isfield(State.Batch.Shared,'CameraOffsetCounts'),offset.Value=char(string(State.Batch.Shared.CameraOffsetCounts));end
         p=char(string(State.Batch.Shared.BOISupportProfile));
         labels={'Automatic tissue estimate','Reviewed craniotomy ROI'};
         profiles={'whole-image','craniotomy-roi-1'};
@@ -1156,8 +1261,22 @@ if isfield(Batch,'PathImport'),startImport();end
         unverified=true(height(State.Batch.Rows),1);
         if ~isempty(State.Report),unverified=State.Report.AnalysisStatus=="Unchecked";end
         linked=strlength(State.Batch.Rows.RunFolder)>0;
-        data.AnalysisStatus(linked&unverified)="Check saved run";
-        data.AnalysisStatus(~linked&unverified)="Not analyzed";
+        if ismember('AnalysisStatus',columns)
+            data.AnalysisStatus(linked&unverified)="Check saved run";
+            data.AnalysisStatus(~linked&unverified)="Not analyzed";
+        end
+        if ~advanced.Value
+            for ri=1:height(data)
+                r=State.Batch.Rows(ri,:);
+                if r.InputStatus=="Needs attention"||(~unverified(ri)&&r.AnalysisStatus=="Failed")
+                    data.InputStatus(ri)=boiBatchRowReason(r.Message);
+                elseif strlength(r.RunFolder)>0 && unverified(ri)
+                    data.InputStatus(ri)="Check saved run";
+                elseif r.ResultCheck=="Matches" || r.AnalysisStatus=="Running"
+                    data.InputStatus(ri)=r.AnalysisStatus;
+                end
+            end
+        end
         rowsTable.Data=cellstrTable(data);rowsTable.ColumnName=columnLabels(columns);
         rowsTable.ColumnEditable=~ismember(columns,reserved);
         formats=repmat({'char'},1,numel(columns));
@@ -1169,7 +1288,8 @@ if isfield(Batch,'PathImport'),startImport();end
         rowsTable.ColumnFormat=formats;
         widths=repmat({140},1,numel(columns));
         baseWidths={235,105,115,108,85,110,176,140};
-        for wi=1:numel(essential),widths{strcmp(columns,essential{wi})}=baseWidths{wi};end
+        for wi=find(ismember(essential,columns)),widths{strcmp(columns,essential{wi})}=baseWidths{wi};end
+        if ~advanced.Value,widths{strcmp(columns,'InputStatus')}=310;end
         if ismember('Mouse',columns),widths{1}=108;end
         rowsTable.ColumnWidth=widths;
         choices=unique([optional metadataNames(names)],'stable');previous=fieldChoice.Value;
@@ -1191,6 +1311,12 @@ if isfield(Batch,'PathImport'),startImport();end
     end
     function showDetails()
         selected=State.SelectedRows;n=numel(selected);
+        allButton.Enable=onoff(~State.Busy&&n>0);
+        if ~State.Busy&&isempty(lastAll)
+            if n==0,allProgress.Text='Select the recordings to include.';
+            elseif isempty(outputParent.Value),allProgress.Text='Choose an output folder.';
+            else,allProgress.Text='Choose Run all to review the selected recordings.';end
+        end
         selectionLabel.Text=sprintf('%d of %d selected',n,height(State.Batch.Rows));
         openRunButton.Enable='off';attachButton.Enable=onoff(n==1&&~State.Busy);
         runHint.Text='Attach an existing run to inspect its saved results.';
@@ -1262,6 +1388,7 @@ if isfield(Batch,'PathImport'),startImport();end
     end
     function columns=displayColumns()
         metadata=State.VisibleMetadata;columns=essential;
+        if ~advanced.Value,columns=setdiff(columns,{'AnalysisStatus','ResultCheck'},'stable');end
         if ismember('Mouse',metadata)
             columns=[{'Mouse'} columns];metadata(strcmp(metadata,'Mouse'))=[];
         end
@@ -1270,7 +1397,7 @@ if isfield(Batch,'PathImport'),startImport();end
     function label=displayName(name)
         switch name
             case 'Paths',label='Recording folder';
-            case 'InputStatus',label='Input status';
+            case 'InputStatus',label='Status / what to do';if advanced.Value,label='Input status';end
             case 'AnalysisStatus',label='Analysis status';
             case 'ResultCheck',label='Result check';
             case 'SampleF',label='Rate (Hz)';
@@ -1292,12 +1419,12 @@ if isfield(Batch,'PathImport'),startImport();end
         for k=1:width(t),cells(:,k)=cellstr(t.(t.Properties.VariableNames{k}));end
     end
     function sharedChanged(control,~)
-        shared=struct('SampleF',sample.Value,'Pixelsize',pixels.Value);
+        shared=struct('SampleF',sample.Value,'Pixelsize',pixels.Value,'CameraOffsetCounts',offset.Value);
         if isequal(control,support),shared.BOISupportProfile=support.Value;end
         setShared(shared,false);
     end
     function sharedConfirmed(~,~)
-        setShared(struct('SampleF',sample.Value,'Pixelsize',pixels.Value),confirmation.Value);
+        setShared(struct('SampleF',sample.Value,'Pixelsize',pixels.Value,'CameraOffsetCounts',offset.Value),confirmation.Value);
     end
     function tableSelection(~,event)
         if isempty(event.Indices),selectRows([]);else,selectRows(unique(event.Indices(:,1),'stable'));end

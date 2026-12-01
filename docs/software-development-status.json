@@ -73,5 +73,15 @@
     "scope": "Prepare a verified draft from a version tag and provide a development-branch package dry run.",
     "acceptance": "Mac portable and desktop checks and a hosted dry run whose source ZIP and checksums match the validated inventory.",
     "stop": "Pull request for researcher review. Publication is manual."
+  },
+  "batch_run_all": {
+    "id": "WORKFLOW-RUNALL-01",
+    "status": "prepared_for_pull_request_review",
+    "owner": "root",
+    "approved": "2026-12-01",
+    "target": "4.0.0",
+    "scope": "One confirmation for selected single-channel recordings and the existing automatic, compact and trace exports.",
+    "acceptance": "Generated recording parity, failure isolation, trace decisions, resume, workbook readback and desktop operation.",
+    "stop": "Pull request for review or a safeguard that cannot be preserved within two repair rounds."
   }
 }
