@@ -16,14 +16,9 @@ else
 end
 CoreData.HypoxicBurden = HypoxicBurden;
 
-StatsDataOutput = createStatsDataOutput(CoreData,IsBLI,BLIData);
-fprintf('[Stats %s] Saving DataOutput.mat...\n',char(datetime('now','Format','HH:mm:ss')));
-saveStatsDataOutput(StatsOutputFolderPath,StatsDataOutput,IsBLI);
-fprintf('[Stats %s] Saving core stats MAT tables...\n',char(datetime('now','Format','HH:mm:ss')));
-saveStatsCoreTables(StatsOutputFolderPath,CoreData.TableOxygenSinks,CoreData.TableOxygenSinkEvents, ...
-    CoreData.TableOxygenSurges,CoreData.TableOxygenSurgeEvents);
-
-OutputXlsx = createStatsExcelOutputPath(StatsOutputFolderPath,InputCsv);
+% Collect the exact values for every conditional append before choosing the
+% format. The same values also feed the workbook and companion files.
+groups={};
 if isfield(CoreData,'RecordingRegistry')
     RecordingRegistry=CoreData.RecordingRegistry; BaselineContrasts=CoreData.BaselineContrasts;
     if ~ismember('IntensityRatioDefinition',RecordingRegistry.Properties.VariableNames)
@@ -32,13 +27,45 @@ if isfield(CoreData,'RecordingRegistry')
     RecordingWindowMetrics=CoreData.RecordingWindowMetrics;WindowBaselineContrasts=CoreData.WindowBaselineContrasts;
     [EventMeasurementQC,EventBaselineStatusCounts]=createOxygenMeasurementQC( ...
         RecordingRegistry,CoreData.TableOxygenSinkEvents,CoreData.TableOxygenSurgeEvents);
-    % MATLAB -append uses the format of the existing MAT file (v7 or v7.3).
-    save(fullfile(StatsOutputFolderPath,'DataOutput.mat'),'RecordingRegistry','BaselineContrasts','RecordingWindowMetrics','WindowBaselineContrasts', ...
-        'EventMeasurementQC','EventBaselineStatusCounts','-append');
+    registry=struct('RecordingRegistry',RecordingRegistry,'BaselineContrasts',BaselineContrasts, ...
+        'RecordingWindowMetrics',RecordingWindowMetrics,'WindowBaselineContrasts',WindowBaselineContrasts, ...
+        'EventMeasurementQC',EventMeasurementQC,'EventBaselineStatusCounts',EventBaselineStatusCounts);
+    CameraOffsetSummary=boiIntensitySummary(RecordingRegistry);
+    groups={registry,struct('CameraOffsetSummary',CameraOffsetSummary)};
+end
+if IsBLI && isfield(CoreData,'BOIInputContracts')
+    BOIInputContracts=CoreData.BOIInputContracts;
+    RecordingInputQC=CoreData.RecordingInputQC;
+    RecordingFrameExposure=CoreData.RecordingFrameExposure;
+    WindowFrameIngredients=CoreData.WindowFrameIngredients;
+    audit.BOIInputContracts=BOIInputContracts;
+    audit.RecordingInputQC=RecordingInputQC;
+    audit.RecordingFrameExposure=RecordingFrameExposure;
+    audit.WindowFrameIngredients=WindowFrameIngredients;
+    groups{end+1}=audit;
+    if isfield(CoreData,'SurgeRecordingWindowMetrics')
+        SurgeRecordingWindowMetrics=CoreData.SurgeRecordingWindowMetrics;
+        SurgeWindowFrameIngredients=CoreData.SurgeWindowFrameIngredients;
+        groups{end+1}=struct('SurgeRecordingWindowMetrics',SurgeRecordingWindowMetrics, ...
+            'SurgeWindowFrameIngredients',SurgeWindowFrameIngredients);
+    end
+end
+if IsBLI
+    AutomaticAmplitudeExport=createAutomaticAmplitudeExportData(CoreData,HypoxicBurden);
+    groups{end+1}=struct('AutomaticAmplitudeExport',AutomaticAmplitudeExport);
+end
+
+StatsDataOutput = createStatsDataOutput(CoreData,IsBLI,BLIData);
+fprintf('[Stats %s] Saving DataOutput.mat...\n',char(datetime('now','Format','HH:mm:ss')));
+saveStatsDataOutput(StatsOutputFolderPath,StatsDataOutput,IsBLI,groups);
+fprintf('[Stats %s] Saving core stats MAT tables...\n',char(datetime('now','Format','HH:mm:ss')));
+saveStatsCoreTables(StatsOutputFolderPath,CoreData.TableOxygenSinks,CoreData.TableOxygenSinkEvents, ...
+    CoreData.TableOxygenSurges,CoreData.TableOxygenSurgeEvents);
+
+OutputXlsx = createStatsExcelOutputPath(StatsOutputFolderPath,InputCsv);
+if isfield(CoreData,'RecordingRegistry')
     writetable(EventMeasurementQC,OutputXlsx,'Sheet','EventMeasurementQC');
     writetable(EventBaselineStatusCounts,OutputXlsx,'Sheet','EventBaselineStatusCounts');
-    CameraOffsetSummary=boiIntensitySummary(RecordingRegistry);
-    save(fullfile(StatsOutputFolderPath,'DataOutput.mat'),'CameraOffsetSummary','-append');
     writetable(CameraOffsetSummary,OutputXlsx,'Sheet','CameraOffsetSummary');
     writetable(RecordingRegistry,OutputXlsx,'Sheet','RecordingRegistry');
     writetable(RecordingWindowMetrics,OutputXlsx,'Sheet','RecordingWindowMetrics');
@@ -47,18 +74,9 @@ if isfield(CoreData,'RecordingRegistry')
 end
 fprintf('[Stats %s] Writing acceptance and run summary sheets...\n',char(datetime('now','Format','HH:mm:ss')));
 if IsBLI && isfield(CoreData,'BOIInputContracts')
-    BOIInputContracts=CoreData.BOIInputContracts;
-    RecordingInputQC=CoreData.RecordingInputQC;
-    RecordingFrameExposure=CoreData.RecordingFrameExposure;
-    WindowFrameIngredients=CoreData.WindowFrameIngredients;
-    save(fullfile(StatsOutputFolderPath,'DataOutput.mat'),'BOIInputContracts','RecordingInputQC', ...
-        'RecordingFrameExposure','WindowFrameIngredients','-append');
     writeBOIRecordingInputAudit(StatsOutputFolderPath,OutputXlsx,BOIInputContracts, ...
         RecordingInputQC,RecordingFrameExposure,WindowFrameIngredients);
     if isfield(CoreData,'SurgeRecordingWindowMetrics')
-        SurgeRecordingWindowMetrics=CoreData.SurgeRecordingWindowMetrics;
-        SurgeWindowFrameIngredients=CoreData.SurgeWindowFrameIngredients;
-        save(fullfile(StatsOutputFolderPath,'DataOutput.mat'),'SurgeRecordingWindowMetrics','SurgeWindowFrameIngredients','-append');
         writetable(SurgeRecordingWindowMetrics,fullfile(StatsOutputFolderPath,'SurgeRecordingWindowMetrics.csv'));
         writetable(SurgeWindowFrameIngredients,fullfile(StatsOutputFolderPath,'SurgeWindowFrameIngredients.csv'));
         writetable(SurgeRecordingWindowMetrics,OutputXlsx,'Sheet','SurgeRecordingWindowMetrics');
@@ -106,9 +124,7 @@ ExportInfo.EventSpecificOutputXlsx = EventSpecificExportInfo.OutputXlsx;
 ExportInfo.EventSpecificDataMat = EventSpecificExportInfo.DataMat;
 ExportInfo.HypoxicBurden = HypoxicBurden;
 if IsBLI
-    AutomaticAmplitudeExport=createAutomaticAmplitudeExportData(CoreData,HypoxicBurden);
     ExportInfo.AutomaticAmplitude=writeAutomaticAmplitudeExport(StatsOutputFolderPath,OutputXlsx,AutomaticAmplitudeExport);
-    save(ExportInfo.DataOutputMat,'AutomaticAmplitudeExport','-append');
 end
 ExportInfo.AnalysisManifest = writeOxygenAnalysisManifest(ExportInfo);
 

@@ -1,7 +1,9 @@
-function saveStatsDataOutput(StatsOutputFolderPath,StatsDataOutput,IsBLI)
+function saveStatsDataOutput(StatsOutputFolderPath,StatsDataOutput,IsBLI,AppendGroups,ByteLimit)
 %SAVESTATSDATAOUTPUT Save the main stats DataOutput.mat with legacy fields.
 
 OutputPath = fullfile(StatsOutputFolderPath,'DataOutput.mat');
+if nargin<4,AppendGroups={};end
+if nargin<5,ByteLimit=[];end
 CommonFields = {'Table_OxygenSurges_OutCombo','Table_OxygenSurgeEvents_OutCombo', ...
     'Table_OxygenSinks_OutCombo','Table_OxygenSinkEvents_OutCombo','FiltersOxySinksMetrics', ...
     'FiltersOxySurgesMetrics','Filters_ROIsandEvents','ExportTraces','NumOngoingOxysinks', ...
@@ -21,6 +23,6 @@ if IsBLI
 end
 FieldsToSave = FieldsToSave(isfield(StatsDataOutput,FieldsToSave));
 
-saveStatsMATFile(OutputPath,StatsDataOutput,FieldsToSave);
+saveStatsMATFile(OutputPath,StatsDataOutput,FieldsToSave,AppendGroups,ByteLimit);
 
 end

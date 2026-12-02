@@ -11,10 +11,12 @@ FiltersOxySinksMetrics = createHypoxicEventSpecificFilters(EventSpecificMetrics)
 [ExportReady,SheetNames] = createHypoxicEventSpecificWorkbookData(EventSpecificMetrics,FiltersOxySinksMetrics);
 
 ExportInfo.DataMat = fullfile(StatsOutputFolderPath,'HypoxicEventSpecificMetrics4LME.mat');
-Eventspecificmetrics = EventSpecificMetrics;
 if nargin<3, StatsInfo=struct(); end
 SoftwareProvenance = oxygenSoftwareProvenanceTable(StatsInfo);
-save(ExportInfo.DataMat,'FiltersOxySinksMetrics','Eventspecificmetrics','SoftwareProvenance');
+data.FiltersOxySinksMetrics=FiltersOxySinksMetrics;
+data.Eventspecificmetrics=EventSpecificMetrics;
+data.SoftwareProvenance=SoftwareProvenance;
+saveStatsMATFile(ExportInfo.DataMat,data);
 
 ExportInfo.OutputXlsx = fullfile(StatsOutputFolderPath,'SortedSinkEventMetrics.xlsx');
 writeHypoxicEventSpecificWorkbook(ExportInfo.OutputXlsx,EventSpecificMetrics,ExportReady,SheetNames);

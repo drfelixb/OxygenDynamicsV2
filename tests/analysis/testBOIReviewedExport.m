@@ -46,6 +46,18 @@ S=load(F.StatsMAT);S.StatsInfo.Note='changed';save(F.StatsMAT,'-struct','S');
 verifyError(t,@()exportBOIReviewedBurden(p.StatsMAT,p.ReviewPaths,p.OutputFolder,{},p),'OxygenDynamics:ReviewedExportPlanChanged');
 verifyFalse(t,isfolder(F.OutputFolder));
 end
+
+function testReviewedValuesFromBothMATFormats(t)
+F=makeBOIReviewedExportFixture(tempname,'complete');t.addTeardown(@()rmdir(F.Root,'s'));
+input=load(F.StatsMAT);other=fullfile(F.Root,'comparison.mat');
+saveStatsMATFile(other,input,fieldnames(input),{},1);
+t.assertTrue(logical(H5F.is_hdf5(other)));
+a=exportBOIReviewedBurden(F.StatsMAT,F.ReviewPaths,F.OutputFolder,{});
+b=exportBOIReviewedBurden(other,F.ReviewPaths,fullfile(F.Root,'comparison'),{});
+file='ReviewedHypoxicBurden.mat';
+t.verifyEqual(load(fullfile(fileparts(a.Workbook),file),'HypoxicBurden'), ...
+    load(fullfile(fileparts(b.Workbook),file),'HypoxicBurden'));
+end
 function testChangedReviewAndReceiptNeverWrite(t)
 F=makeBOIReviewedExportFixture(tempname);c=onCleanup(@()rmdir(F.Root,'s'));
 p=prepareBOIReviewedBurdenExport(F.StatsMAT,F.ReviewPaths,F.OutputFolder);path=F.ReviewPaths{1};

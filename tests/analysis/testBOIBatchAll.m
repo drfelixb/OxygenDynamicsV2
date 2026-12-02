@@ -51,7 +51,18 @@ t.verifyEqual(r.Reused,ids(2));t.verifyEmpty(r.Completed);t.verifyEqual(oxygenFi
 % Use the individual combined, compact and trace services on these same
 % completed recordings. Their saved stable recording IDs are then identical.
 manual=string(fullfile(root,'manual'));mkdir(manual);
+% Write the individual route with a lowered limit. Both its combined file
+% and the separate event files used by traces must be readable as v7.3.
+chooser=fileread(which('statsMATSaveFormat'));
+writelines(strrep(string(chooser),'=statsMATSaveFormat(','=nativeStatsFormat('),'nativeStatsFormat.m');
+writelines(["function format=statsMATSaveFormat(data,fields,varargin)"; ...
+    "format=nativeStatsFormat(data,fields,1);";"end"],'statsMATSaveFormat.m');
+clear statsMATSaveFormat;rehash;
 [p,checked]=prepareBOIBatchStats(b,manual,ids(2));stats=runBOIBatchStats(checked,p);
+t.assertTrue(logical(H5F.is_hdf5(stats.DataOutput)));
+t.assertTrue(logical(H5F.is_hdf5(fullfile(fileparts(stats.DataOutput),'SinkEventTable.mat'))));
+t.verifyEqual(loadBOIBatchStatsResult(stats.Directory),stats);
+delete('statsMATSaveFormat.m');clear statsMATSaveFormat;rehash;
 source=struct('DataOutput',stats.DataOutput,'Workbook',stats.Workbook,'UseWorkbookBurdenTables',true);
 metadata=boiCompactBatchMetadata(b.Rows,stats.Included);
 compact=exportBOICompactWorkbook(source,{},fullfile(manual,'manual.xlsx'),struct('Metadata',metadata));
@@ -128,6 +139,27 @@ for format=["-v7","-v7.3"]
     loaded=load(path);t.verifyEqual(loaded.original,original);t.verifyEqual(loaded.extra,extra);
     t.verifyEqual(logical(H5F.is_hdf5(path)),format=="-v7.3");
 end
+end
+
+function testLateAppendsCrossLimit(t)
+folder=tempname;mkdir(folder);t.addTeardown(@()rmdir(folder,'s'));
+data.StatsInfo=struct('Value',1);
+data.SinksRaster={uint8(1:100)};
+groups={struct('RecordingRegistry',table(["01";missing])), ...
+    struct('CameraOffsetSummary',table(NaN)),struct('RecordingInputQC',table(false)), ...
+    struct('SurgeRecordingWindowMetrics',table(Inf)),struct('AutomaticAmplitudeExport',zeros(4095,1,'uint8'))};
+limit=4096;
+t.assertEqual(statsMATSaveFormat(data,fieldnames(data),limit),'-v7');
+for k=1:numel(groups)
+    t.assertEqual(statsMATSaveFormat(groups{k},fieldnames(groups{k}),limit),'-v7');
+end
+saveStatsDataOutput(folder,data,false,groups,limit);
+path=fullfile(folder,'DataOutput.mat');t.assertTrue(logical(H5F.is_hdf5(path)));
+expected=data;
+for k=1:numel(groups)
+    name=fieldnames(groups{k});expected.(name{1})=groups{k}.(name{1});
+end
+t.verifyEqual(load(path),expected);
 end
 
 function testCancelAndSharedCameraOffset(t)
