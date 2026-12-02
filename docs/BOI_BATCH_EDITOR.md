@@ -16,6 +16,10 @@ The progress line follows checks, recording analysis, combined automatic export,
 
 ## 3 Results
 
+Run all creates a **Results** folder named with the local date and time inside the output folder. Look there for **Compact workbook.xlsx**, the combined statistics and the trace export. If a name is taken, Run all adds a number to the new name. Completion records identify which results can be reused.
+
+If an export fails, choose **Show export error…** to read the full message. A partial result folder contains an **INCOMPLETE** text file naming the failed step. Correct the reported problem and choose **Run all** again with the same recordings and output folder. Completed analyses and verified exports can be reused. Earlier partial files remain available for inspection.
+
 The summary counts completed, reused, failed and held-back recordings. **Open compact workbook** opens the saved measurement tables. **Open trace tables** opens a workbook with a set of sheets for each condition. The Notes sheet identifies the condition, CSV folder and per-frame table location. All trace CSVs and figures are also available under **Open output folder**. [Pocket trace guide](POCKET_TRACES.md)
 
 If the same movie has conflicting mouse names or its TIFF cannot be located, the combined and compact exports finish. Choose **Review trace sources…** to open the existing preview, confirm the mouse or locate the matching movie. Any omission requires an explicit decision there.

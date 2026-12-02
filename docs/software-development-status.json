@@ -1,7 +1,15 @@
 {
   "schema": "oxygen-software-development-status-1",
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "active_implementation_milestone": null,
+  "run_all_export_repairs": {
+    "id": "WORKFLOW-RUNALL-02",
+    "owner": "root",
+    "target": "4.0.0",
+    "scope": "Large combined MAT exports, numbered controls, export recovery and readable results.",
+    "acceptance": "Eight-run MAT save and readback, generated parity, desktop controls and portable checks.",
+    "stop": "Two unsuccessful attempts on an item or a change to a saved value or definition."
+  },
   "fast_batch_checks": {
     "id": "WORKFLOW-FAST-01",
     "status": "prepared_for_pull_request_review",

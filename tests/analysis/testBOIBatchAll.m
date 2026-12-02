@@ -111,21 +111,23 @@ t.verifyTrue(conflict.TraceDecision);t.verifyEqual(conflict.Traces,"");
     end
 end
 
-function testNumberedEditorAndButton(t)
-root=tempname;mkdir(root);t.addTeardown(@()rmdir(root,'s'));
-[raw,~]=makeBOIPairDepthMovies(root);
-b=createBOIBatch(table(string(fileparts(raw)),"001","1","2",'VariableNames',{'Paths','Mouse','SampleF','Pixelsize'}));
-out=fullfile(root,'results');mkdir(out);confirmations=0;
-[fig,ui]=openBOIBatchEditor(b,@confirm);t.addTeardown(@()delete(fig));
-t.verifyEqual(string({ui.Sections.Title}),["1 Recordings","2 Run","3 Results"]);
-ui.SelectRows(1);ui.SetOutputParent(out);ui.RunAllButton.ButtonPushedFcn(ui.RunAllButton,[]);
-r=ui.State().RunAllResult;t.assertNotEmpty(r,ui.Status.Text);
-t.verifyEqual(confirmations,1);t.verifyEqual(r.Status,"finished",r.Message);
-t.verifyEqual(r.Completed,b.Rows.BatchRowID);t.verifyTrue(isfile(r.Compact));t.verifyTrue(isfolder(r.Traces));
-t.verifyEqual(string(ui.TraceTablesButton.Enable),"on");t.verifyEqual(string(ui.CompactButton.Enable),"on");
-    function yes=confirm(plan)
-        confirmations=confirmations+1;t.verifyEqual(plan.Counts.Run,1);yes=true;
-    end
+function testMATFormatUsesCombinedSize(t)
+% MATLAB shares these identical arrays in memory. WHOS counts the contents
+% of each table, just as it does for the independent tables in a real export.
+parts=repmat({zeros(1024,1024,'uint8')},1050,1);
+data=struct('first',table(parts),'second',table(parts),'summary',table("001",NaN));
+t.verifyEqual(statsMATSaveFormat(data,{'first'}),'-v7');
+t.verifyEqual(statsMATSaveFormat(data,{'second'}),'-v7');
+t.verifyEqual(statsMATSaveFormat(data,{'first','second'}),'-v7.3');
+% Append operations in exportStatsResults inherit the original file format.
+folder=tempname;mkdir(folder);t.addTeardown(@()rmdir(folder,'s'));
+for format=["-v7","-v7.3"]
+    path=fullfile(folder,"small"+format+".mat");
+    original=data.summary;extra=table([NaN;Inf],["";missing]);
+    save(path,'original',format);save(path,'extra','-append');
+    loaded=load(path);t.verifyEqual(loaded.original,original);t.verifyEqual(loaded.extra,extra);
+    t.verifyEqual(logical(H5F.is_hdf5(path)),format=="-v7.3");
+end
 end
 
 function testCancelAndSharedCameraOffset(t)

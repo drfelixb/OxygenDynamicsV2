@@ -1,9 +1,10 @@
-function [Fig,UI]=openBOIBatchEditor(InitialBatch,ConfirmRunAll)
+function [Fig,UI]=openBOIBatchEditor(InitialBatch,ConfirmRunAll,OpenLocation)
 %OPENBOIBATCHEDITOR Prepare and run explicitly confirmed recording queues.
 % InitialBatch may be a batch struct, an input table or a CSV path. Opening a
 % CSV never starts analysis. A saved working CSV is required for run outcomes.
 setupOxygenDynamicsPath;
 if nargin<2,ConfirmRunAll=@confirmRunAll;end
+if nargin<3,OpenLocation=[];end
 if nargin<1||isempty(InitialBatch)
     Batch=createBOIBatch();
 elseif ischar(InitialBatch)||isstring(InitialBatch)
@@ -33,6 +34,7 @@ Fig.CloseRequestFcn=@closeWindow;
 imaging=uimenu(Fig,'Text','Imaging mode');
 uimenu(imaging,'Text','Multichannel batch from CSV…','MenuSelectedFcn',@(~,~)openBOIMultichannelBatch());
 g=uigridlayout(Fig,[6 1]);g.Padding=[12 10 12 10];g.RowSpacing=6;
+g.Scrollable='on';
 g.RowHeight={'1x',100,86,28,0,24};
 recordings=uipanel(g,'Title','1 Recordings','FontWeight','bold','FontSize',15);
 rg=uigridlayout(recordings,[3 1]);rg.Padding=[6 2 6 6];rg.RowSpacing=4;rg.RowHeight={30,55,'1x'};
@@ -66,13 +68,15 @@ outputParent=uieditfield(runGrid,'text','Placeholder','Choose the folder for the
 allButton=uibutton(runGrid,'Text','Run all','FontWeight','bold','ButtonPushedFcn',@runAllCallback);
 stopButton=uibutton(runGrid,'Text','Stop after current recording','Enable','off','ButtonPushedFcn',@stopCallback);
 allProgress=uilabel(runGrid,'Text','Select recordings and choose an output folder.','Interpreter','none');place(allProgress,2,[1 4]);
+failureDetails=uibutton(runGrid,'Text','Show export error…','Visible','off','ButtonPushedFcn',@showExportError);
+place(failureDetails,2,4);
 resultsPanel=uipanel(g,'Title','3 Results','FontWeight','bold','FontSize',15);
 resultGrid=uigridlayout(resultsPanel,[2 4]);resultGrid.Padding=[6 0 6 0];resultGrid.RowSpacing=2;
 resultGrid.RowHeight={23,27};resultGrid.ColumnWidth={180,155,175,'1x'};
 summary=uilabel(resultGrid,'Text','Results will appear here.','Interpreter','none');place(summary,1,[1 4]);
-allCompact=uibutton(resultGrid,'Text','Open compact workbook','Enable','off','ButtonPushedFcn',@(~,~)guarded(@()statsFolder.OpenFile(lastAll.Compact)));
+allCompact=uibutton(resultGrid,'Text','Open compact workbook','Enable','off','ButtonPushedFcn',@openCompactResult);
 allTraces=uibutton(resultGrid,'Text','Open trace tables','Enable','off','ButtonPushedFcn',@openTraces);
-allFolder=uibutton(resultGrid,'Text','Open output folder','Enable','off','ButtonPushedFcn',@(~,~)guarded(@()java.awt.Desktop.getDesktop().open(java.io.File(char(lastAll.Parent)))));
+allFolder=uibutton(resultGrid,'Text','Open output folder','Enable','off','ButtonPushedFcn',@openOutputFolder);
 advBar=uigridlayout(g,[1 2]);advBar.Padding=[0 0 0 0];advBar.ColumnWidth={125,'1x'};
 advanced=uibutton(advBar,'state','Text','Advanced','ValueChangedFcn',@(~,~)showAdvanced());
 tabs=uitabgroup(g,'Visible','off');
@@ -132,7 +136,7 @@ openStatsButton=uibutton(eg,'Text','Open workbook','Enable','off','ButtonPushedF
 pocketButton=uibutton(eg,'Text','Pocket traces','Enable','off','ButtonPushedFcn',@pocketTracesCallback);place(pocketButton,6,2);
 pocketButton.Tooltip='Preview original TIFFs and export automatic pocket and nearby-tissue traces for each condition.';
 statsSummary=uilabel(eg,'Text','No completed workbook loaded.','WordWrap','on');place(statsSummary,6,[3 4]);
-statsFolder=createBOIExportFolderPanel(eg);place(statsFolder.Grid,7,[1 4]);
+statsFolder=createBOIExportFolderPanel(eg,OpenLocation);place(statsFolder.Grid,7,[1 4]);
 statsDestination=statsFolder.Path;statsDestination.Value={'The completed combined export folder will be shown here.'};
 openStatsFolderButton=statsFolder.OpenButton;copyStatsPathButton=statsFolder.CopyButton;
 statsDetails=uitextarea(eg,'Editable','off','Visible','off');place(statsDetails,8,[1 4]);
@@ -226,19 +230,39 @@ UI=struct('State',@getState,'GetBatch',@getBatch,'SetBatch',@setBatch, ...
 UI.RunAllButton=allButton;UI.Advanced=advanced;UI.RunAllProgress=allProgress;UI.RunAllSummary=summary;
 UI.Sections=[recordings runPanel resultsPanel];UI.TraceTablesButton=allTraces;UI.CompactButton=allCompact;
 UI.CameraOffset=offset;UI.OutputFolderButton=allFolder;
+UI.ExportErrorButton=failureDetails;
 UI.ImportTab=importTab;UI.ImportSummary=importSummary;UI.ImportFeedback=importFeedback;
 UI.ImportRate=importFields{1};UI.ImportPixelSize=importFields{2};
 UI.ApplyImportSettingsButton=applyImportButton;UI.MapImportPaths=@mapImportPaths;UI.ImportPrefix=importPrefix;
 if ismember('Mouse',Batch.Rows.Properties.VariableNames),State.VisibleMetadata={'Mouse'};end
 if isfield(Batch,'OutputParent'),outputParent.Value=char(string(Batch.OutputParent));end
 syncShared();invalidate([]);State.Dirty=false;refresh();
+Fig.AutoResizeChildren='off';
+Fig.SizeChangedFcn=@(~,~)sizeSections();
 if isfield(Batch,'PathImport'),startImport();end
 
 function showAdvanced()
         tabs.Visible=onoff(advanced.Value);
-        if advanced.Value,g.RowHeight={'1x',100,86,28,270,24};
-        else,g.RowHeight={'1x',100,86,28,0,24};end
+        sizeSections();
         refresh();
+    end
+    function sizeSections()
+        if advanced.Value
+            % Keep eight complete body rows above Advanced. On short screens
+            % the window scrolls to the remaining advanced controls.
+            heights={365,100,86,28,270,24};
+            fixed=sum([heights{2:end}])+g.Padding(2)+g.Padding(4)+5*g.RowSpacing;
+            heights{1}=max(heights{1},Fig.InnerPosition(4)-fixed);
+            g.RowHeight=heights;
+        else
+            g.RowHeight={'1x',100,86,28,0,24};
+        end
+    end
+    function showExportError(~,~)
+        dialog=uifigure('Name','Export error','Position',[150 150 650 320]);
+        grid=uigridlayout(dialog,[2 1]);grid.RowHeight={'1x',30};
+        uitextarea(grid,'Editable','off','WordWrap','on','Value',splitlines(lastAll.Message));
+        uibutton(grid,'Text','Close','ButtonPushedFcn',@(~,~)delete(dialog));
     end
     function runAllCallback(~,~)
         guarded(@startAll);
@@ -258,7 +282,9 @@ function showAdvanced()
         summary.Text=sprintf('%d completed  ·  %d reused  ·  %d failed  ·  %d held back', ...
             numel(out.Completed),numel(out.Reused),numel(out.Failed),numel(out.Held));
         if ~isempty(out.Pending),summary.Text=sprintf('%s  ·  %d pending',summary.Text,numel(out.Pending));end
-        if out.Message~="",allProgress.Text=char(out.Message);
+        if out.Status=="export incomplete"
+            allProgress.Text='Export incomplete. Open the error details for the full message and how to retry.';
+        elseif out.Message~="",allProgress.Text=char(out.Message);
         else,allProgress.Text='Finished';end
         allProgress.Tooltip=allProgress.Text;
         status.Text=['Working list: ' b.FilePath];
@@ -295,12 +321,21 @@ function showAdvanced()
     end
     function syncResults()
         ready=~isempty(lastAll)&&~State.Busy;
+        showFailure=ready&&lastAll.Status=="export incomplete";
+        failureDetails.Visible=onoff(showFailure);
+        if showFailure,allProgress.Layout.Column=[1 3];else,allProgress.Layout.Column=[1 4];end
         allCompact.Enable=onoff(ready&&isfile(lastAll.Compact));
         allTraces.Enable=onoff(ready&&(lastAll.TraceDecision||isfolder(lastAll.Traces)));
         allFolder.Enable=onoff(ready&&isfolder(lastAll.Parent));
         allTraces.Text='Open trace tables';
         if ~isempty(lastAll)&&lastAll.TraceDecision,allTraces.Text='Review trace sources…';end
         if isempty(lastAll),summary.Text='Results will appear here.';end
+    end
+    function openCompactResult(~,~)
+        guarded(@()statsFolder.OpenFile(lastAll.Compact));
+    end
+    function openOutputFolder(~,~)
+        guarded(@()statsFolder.Open(lastAll.Parent));
     end
     function openTraces(~,~)
         if lastAll.TraceDecision

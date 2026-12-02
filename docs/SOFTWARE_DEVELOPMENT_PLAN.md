@@ -24,6 +24,10 @@ The researcher approved one additional repair round for PR #30. Preserve the sou
 
 1 December 2026 (WORKFLOW-RUNALL-01, issue #29 part 2). The root chat owns the numbered single-channel editor and one confirmed action to analyse selected rows and produce the automatic, compact and pocket-trace exports. Preserve opened lists, calculation defaults and output files. Record a timestamp warning when a verified copy cannot retain the requested time. Acceptance covers parity with the individual steps, interruption, failure, trace decisions, workbook readback, desktop use and Mac gates. Stop at a pull request or a safeguard that cannot be kept within two repair rounds.
 
+2 December 2026 (WORKFLOW-RUNALL-02, issue #29). The root chat owns repairs to large combined exports, failure messages and recovery, readable result names, opening the output folder and the recording table height. Acceptance covers the eight-run MAT format comparison, generated workflow parity, numbered button checks and Mac and Linux checks. Stop after two unsuccessful attempts on an item or before changing a saved value or definition.
+
+The researcher approved one further desktop-test attempt with an already-completed generated recording so the test can fail the combined export and exercise recovery through the numbered buttons.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.

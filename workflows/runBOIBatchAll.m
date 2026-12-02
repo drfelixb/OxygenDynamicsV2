@@ -74,7 +74,7 @@ if isempty(ready),result.Message="No verified recordings to export.";return;end
 step="Combined automatic export";
 try
     announce("3 of 5 · "+step);
-    [statsPlan,statsBatch]=prepareBOIBatchStats(batch,parent,ready,@exportCheck);
+    [statsPlan,statsBatch]=prepareBOIBatchStats(batch,parent,ready,@exportCheck,true);
     unavailable=setdiff(ready,statsPlan.Included.BatchRowID,'stable');
     if ~isempty(unavailable)
         result.Failed=[result.Failed;unavailable];
@@ -101,11 +101,13 @@ try
     result.Compact=boiRunAllReceipt('find',result.Combined,'Compact',stats.PlanDigest);
     if result.Compact==""
         source=struct('DataOutput',stats.DataOutput,'Workbook',stats.Workbook,'UseWorkbookBurdenTables',true);
-        path=fullfile(result.Combined,"Compact_"+string(java.util.UUID.randomUUID())+".xlsx");
+        boiExportFailureNotice(result.Combined,step,[]);
+        path=boiNextRunAllPath(result.Combined,"Compact workbook",".xlsx");
         compact=exportBOICompactWorkbook(source,{},path,struct('Metadata',meta));
         result.Compact=string(compact.Workbook);
         boiRunAllReceipt('save',result.Combined,'Compact',stats.PlanDigest,result.Compact);
     end
+    boiExportFailureNotice(result.Combined,step);
     step="Pocket and nearby-tissue traces";announce("5 of 5 · "+step);
     result.Traces=boiRunAllReceipt('find',result.Combined,'Traces',stats.PlanDigest);
     if result.Traces==""
@@ -117,11 +119,14 @@ try
             result.TraceDecision=true;
             result.Message="Traces need a decision. Review the mouse names or locate the missing movie.";return
         end
+        boiExportFailureNotice(result.Combined,step,[]);
         result.Traces=exportAutomaticPocketTraces(traces,result.Combined,table(),strings(0,1),true,@traceProgress);
         boiRunAllReceipt('save',result.Combined,'Traces',stats.PlanDigest,result.Traces);
     end
+    boiExportFailureNotice(result.Combined,step);
 catch err
-    result.Status="export incomplete";result.Message=step+" · "+string(err.message);
+    result.Status="export incomplete";
+    result.Message=boiExportFailureNotice(result.Combined,step,err);
 end
 
     function announce(message)

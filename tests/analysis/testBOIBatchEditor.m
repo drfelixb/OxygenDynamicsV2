@@ -428,7 +428,8 @@ rowBounds=ui.Table.Position;
 tabBounds=ui.Tabs.Position;
 assertGreaterThan(t,rowBounds(3),fig.Position(3)-50);
 assertGreaterThan(t,tabBounds(3),fig.Position(3)-50);
-verifyGreaterThan(t,rowBounds(4),100);
+% Header, eight 23-pixel body rows, and the horizontal scroll bar.
+verifyGreaterThanOrEqual(t,rowBounds(4),28+8*23+12);
 verifyGreaterThan(t,tabBounds(4),250);
 for tab=reshape(ui.Tabs.Children,1,[])
     previous=ui.Tabs.SelectedTab;

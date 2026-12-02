@@ -1,5 +1,6 @@
-function Panel=createBOIExportFolderPanel(Parent)
+function Panel=createBOIExportFolderPanel(Parent,OpenLocation)
 %CREATEBOIEXPORTFOLDERPANEL Keep the last completed export easy to find.
+if nargin<2||isempty(OpenLocation),OpenLocation=@openInDefaultApp;end
 Grid=uigridlayout(Parent,[2 3]);Grid.Padding=[0 0 0 0];
 Grid.RowHeight={24,'1x'};Grid.ColumnWidth={'1x',105,90};
 Message=uilabel(Grid,'Text','Last completed export folder: none yet.','WordWrap','on','Interpreter','none');
@@ -57,16 +58,17 @@ Panel=struct('Grid',Grid,'Path',Path,'Message',Message,'OpenButton',OpenButton, 
         [~,name]=fileparts(tempname(parent));
         Receipt=exportTo(Writer,fullfile(parent,[Prefix name]));
     end
-    function Folder=openFolder()
-        Folder=completedFolder();
-        assert(openInDefaultApp(Folder),'OxygenDynamics:OpenExportFolderFailed', ...
+    function Folder=openFolder(Folder)
+        if nargin==0,Folder=completedFolder();end
+        assert(isfolder(Folder),'OxygenDynamics:ExportFolderMissing','The specified output folder is unavailable.');
+        assert(OpenLocation(Folder),'OxygenDynamics:OpenExportFolderFailed', ...
             'The file manager could not open the folder. Select or copy the displayed path instead.');
-        Message.Text='Opened the last completed export folder in your file manager.';
+        Message.Text='Opened the folder in your file manager.';
     end
     function openFile(File)
         assert(isfile(File),'OxygenDynamics:ExportWorkbookMissing', ...
             'The saved workbook is missing. Use Open folder to check the export.');
-        assert(openInDefaultApp(File),'OxygenDynamics:OpenExportWorkbookFailed', ...
+        assert(OpenLocation(File),'OxygenDynamics:OpenExportWorkbookFailed', ...
             'Your system could not open the workbook. Use Open folder to open it manually.');
     end
     function Opened=openInDefaultApp(Location)

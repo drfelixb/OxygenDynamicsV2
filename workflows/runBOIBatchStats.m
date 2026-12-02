@@ -34,6 +34,7 @@ end
 [ok,~,id]=mkdir(Plan.OutputFolder);
 assert(ok&&isempty(id),'OxygenDynamics:BatchStatsOutputExists','The new export directory could not be claimed.');
 statusPath=fullfile(Plan.OutputFolder,'BatchStatsStatus.json');
+boiExportFailureNotice(Plan.OutputFolder,"Combined automatic export",[]);
 status=struct('Schema','boi-batch-stats-status-1','Status','running','Stage','preparing', ...
     'StartedUTC',char(datetime('now','TimeZone','UTC','Format',"yyyy-MM-dd'T'HH:mm:ss'Z'")), ...
     'IncludedRecordings',Plan.Counts.Included,'ExcludedRecordings',Plan.Counts.Excluded);
@@ -104,9 +105,16 @@ try
     completed=status;
     completed.Status='complete';completed.Stage='complete';completed.Index=recordingCount;
     completed.Workbook=Result.Workbook;writeBOIRunJSON(statusPath,completed);
+    boiExportFailureNotice(Plan.OutputFolder,"Combined automatic export");
 catch err
+    boiExportFailureNotice(Plan.OutputFolder,"Combined automatic export",err);
     status.Status='failed';status.ErrorID=err.identifier;status.ErrorMessage=err.message;
-    writeBOIRunJSON(statusPath,status);rethrow(err);
+    try
+        writeBOIRunJSON(statusPath,status);
+    catch statusError
+        err=addCause(err,statusError);
+    end
+    rethrow(err);
 end
 emitProgress(progressEvent('complete',recordingCount,recordingCount,''));
     function checkProgress(event)

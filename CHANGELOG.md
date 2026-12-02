@@ -6,6 +6,10 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Fixed** combined exports that failed while closing a large MAT file. Run all now accounts for the combined size of its saved variables.
+- **Fixed** Open output folder, access to the full export error and the recording table height with Advanced open. Partial export folders carry an incomplete notice with retry instructions.
+- **Added** date-and-time result folder names and a plainly named compact workbook for Run all.
+
 - **Added** a numbered single-channel Batch Editor with Run all, a protected working list, recording-level progress and direct access to compact and trace results.
 - **Added** a condition-indexed Excel workbook alongside the existing automatic pocket and nearby-tissue trace CSVs and figures.
 - **Fixed** a run failure on storage that cannot retain a staged movie’s whole-second timestamp. The run records a warning and verifies the copy using its actual file identity.
