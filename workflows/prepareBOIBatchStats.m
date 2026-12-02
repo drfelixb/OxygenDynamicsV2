@@ -1,4 +1,4 @@
-function [Plan,CheckedBatch]=prepareBOIBatchStats(Batch,OutputParent,RowIDs,ProgressFcn)
+function [Plan,CheckedBatch]=prepareBOIBatchStats(Batch,OutputParent,RowIDs,ProgressFcn,ReadableName)
 %PREPAREBOIBATCHSTATS Review exact completed runs for the existing stats exporter.
 % No output is created. Saved run labels are used; stimulation stays metadata.
 setupOxygenDynamicsPath;
@@ -65,7 +65,12 @@ reason(selected&~candidates)="No linked completed run; held or not analyzed.";
 reason(candidates&~ready)=report.Message(candidates&~ready);
 excluded.Reason=reason(~ready);
 [~,csvName,extension]=fileparts(Batch.FilePath);
-output=fullfile(parent,['BOIBatchStats_' char(java.util.UUID.randomUUID())]);
+if nargin>=5&&ReadableName
+    name="Results "+string(datetime('now','Format','yyyy-MM-dd HH-mm-ss'));
+    output=char(boiNextRunAllPath(parent,name,""));
+else
+    output=fullfile(parent,['BOIBatchStats_' char(java.util.UUID.randomUUID())]);
+end
 Plan=struct('Schema','boi-batch-stats-plan-1','OutputParent',parent,'OutputFolder',output, ...
     'InputCSVName',[csvName extension],'BatchFile',Batch.FilePath,'BatchFileSHA256',Batch.FileSHA256, ...
     'BatchDigest',boiBatchQueueDigest(CheckedBatch),'Included',included,'Excluded',excluded, ...

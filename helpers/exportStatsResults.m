@@ -32,6 +32,7 @@ if isfield(CoreData,'RecordingRegistry')
     RecordingWindowMetrics=CoreData.RecordingWindowMetrics;WindowBaselineContrasts=CoreData.WindowBaselineContrasts;
     [EventMeasurementQC,EventBaselineStatusCounts]=createOxygenMeasurementQC( ...
         RecordingRegistry,CoreData.TableOxygenSinkEvents,CoreData.TableOxygenSurgeEvents);
+    % MATLAB -append uses the format of the existing MAT file (v7 or v7.3).
     save(fullfile(StatsOutputFolderPath,'DataOutput.mat'),'RecordingRegistry','BaselineContrasts','RecordingWindowMetrics','WindowBaselineContrasts', ...
         'EventMeasurementQC','EventBaselineStatusCounts','-append');
     writetable(EventMeasurementQC,OutputXlsx,'Sheet','EventMeasurementQC');

@@ -1,7 +1,7 @@
 {
   "Scope": "Programmatic desktop checks; not native-chooser or human usability evidence",
   "Tests": [
-    "testBOIBatchAll/testNumberedEditorAndButton",
+    "testBOIBatchAllButtons/testNumberedEditorAndButton",
     "testMarkPocketsByEye/testDesktopAddThroughButtons",
     "testAutomaticPocketTraces/testEditorOpensAutomaticPreview",
     "testBOIImportReview/testVerificationExportAndGuiSelection",
