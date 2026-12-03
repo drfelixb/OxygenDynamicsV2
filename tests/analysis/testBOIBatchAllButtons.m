@@ -17,12 +17,15 @@ classdef testBOIBatchAllButtons < matlab.uitest.TestCase
             writelines(["function p=uigetdir(varargin)";"p=0;";"end"],'uigetdir.m');
             writelines(["function [f,p]=uigetfile(varargin)";"f=0;p=0;";"end"],'uigetfile.m');
             tail="Last line of the complete error.";
-            writelines(["function saveStatsDataOutput(folder,varargin)"; ...
-                "fclose(fopen(fullfile(folder,'DataOutput.mat'),'w'));"; ...
+            writer=fileread(which('saveStatsMATFile'));
+            writelines(string(strrep(writer,'function saveStatsMATFile(','function nativeSaveStatsMATFile(')),'nativeSaveStatsMATFile.m');
+            writelines(["function saveStatsMATFile(path,varargin)"; ...
+                "if numel(varargin)<3,nativeSaveStatsMATFile(path,varargin{:});return;end"; ...
+                "partial=1;save(path,'partial');"; ...
                 "error('OxygenDynamics:TestExportFailure','%s\n%s',repmat('Save failed. ',1,24),'"+tail+"');"; ...
-                "end"],'saveStatsDataOutput.m');
-            clear saveStatsDataOutput;rehash;
-            t.assertEqual(which('saveStatsDataOutput'),fullfile(pwd,'saveStatsDataOutput.m'));
+                "end"],'saveStatsMATFile.m');
+            clear saveStatsMATFile;rehash;
+            t.assertEqual(which('saveStatsMATFile'),fullfile(pwd,'saveStatsMATFile.m'));
             [fig,ui]=openBOIBatchEditor(b,@confirm,@openLocation);t.addTeardown(@()delete(fig));
             t.verifyEqual(string({ui.Sections.Title}),["1 Recordings","2 Run","3 Results"]);
             t.press(findobj(ui.Sections(1),'Text','Select all rows'));ui.SetOutputParent(out);
@@ -33,7 +36,8 @@ classdef testBOIBatchAllButtons < matlab.uitest.TestCase
             partial=dir(fullfile(out,'Results *'));t.assertNumElements(partial,1);
             incomplete=dir(fullfile(partial.folder,partial.name,'INCOMPLETE*.txt'));t.assertNumElements(incomplete,1);
             t.verifyTrue(contains(fileread(fullfile(incomplete.folder,incomplete.name)),tail));
-            t.verifyNotEmpty(dir(fullfile(incomplete.folder,'statistics','*','DataOutput.mat')));
+            t.verifyEmpty(dir(fullfile(incomplete.folder,'statistics','*','DataOutput.mat')));
+            t.verifyEmpty(dir(fullfile(incomplete.folder,'statistics','*','*.partial.mat')));
             t.press(ui.ExportErrorButton);
             details=findall(groot,'Type','figure','Name','Export error');t.assertNumElements(details,1);
             message=strjoin(string(findobj(details,'-isa','matlab.ui.control.TextArea').Value),newline);
@@ -41,12 +45,15 @@ classdef testBOIBatchAllButtons < matlab.uitest.TestCase
             pressNumberedButtons();
             t.verifyEqual(opened,r.Parent);t.verifyEqual(ui.CompactButton.Enable,matlab.lang.OnOffSwitchState.off);
             t.verifyEqual(ui.TraceTablesButton.Enable,matlab.lang.OnOffSwitchState.off);
-            delete('saveStatsDataOutput.m');clear saveStatsDataOutput;rehash;
+            delete('saveStatsMATFile.m');clear saveStatsMATFile;rehash;
             t.press(ui.RunAllButton);
             r=ui.State().RunAllResult;t.assertNotEmpty(r,ui.Status.Text);
             t.assertEqual(r.Status,"finished",r.Message);t.verifyEqual(r.Reused,b.Rows.BatchRowID);
             t.verifyEqual(r.Compact,fullfile(r.Combined,"Compact workbook.xlsx"));
             t.verifyEqual(ui.ExportErrorButton.Visible,matlab.lang.OnOffSwitchState.off);
+            saved=loadBOIBatchStatsResult(r.Combined);
+            [inspector,windowUI]=openBOIWindowReview(saved.DataOutput);
+            t.addTeardown(@()delete(inspector));t.verifyNotEmpty(windowUI.Windows.Data);
             pressNumberedButtons();
             t.verifyEqual(opened,[r.Parent;r.Compact;fullfile(r.Traces,"Pocket_and_nearby_tissue.xlsx");r.Parent]);
             t.press(ui.RunAllButton);again=ui.State().RunAllResult;

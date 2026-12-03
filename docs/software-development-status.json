@@ -1,7 +1,15 @@
 {
   "schema": "oxygen-software-development-status-1",
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "active_implementation_milestone": null,
+  "stats_single_write": {
+    "id": "WORKFLOW-RUNALL-04",
+    "owner": "root",
+    "target": "4.0.0",
+    "scope": "Write the complete combined statistics once and publish after checking the inventory.",
+    "acceptance": "Generated equivalence in both formats, interrupted write, reader compatibility, eight-run stage timings, Mac and Linux checks.",
+    "stop": "Any unequal saved value, a layout or definition change, or two unsuccessful repairs."
+  },
   "stats_file_size": {
     "id": "WORKFLOW-RUNALL-03",
     "owner": "root",

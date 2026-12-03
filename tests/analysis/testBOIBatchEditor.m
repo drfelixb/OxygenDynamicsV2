@@ -418,16 +418,22 @@ verifyFalse(t,ui.SharedConfirmed.Value);
 verifyTrue(t,any(strcmp(ui.Table.Data(:),'Automatic (default)')));
 ui.SelectRows(2);
 ui.Advanced.Value=true;ui.Advanced.ValueChangedFcn(ui.Advanced,[]);
-% UI figure layout is reported asynchronously by the desktop renderer.
+% The scrollable layout can reserve a scrollbar gutter. The recording
+% panel and tabs share its column; the table fills the padded panel interior.
+panel=ui.Sections(1);padding=ui.Table.Parent.Padding;
 for attempt=1:40
     drawnow;
-    if ui.Table.Position(3)>fig.Position(3)-50&&ui.Tabs.Position(3)>fig.Position(3)-50,break;end
+    tableWidth=panel.InnerPosition(3)-sum(padding([1 3]));
+    if ui.Tabs.Position(3)>fig.Position(3)-50 && ...
+            abs(panel.Position(3)-ui.Tabs.Position(3))<=1 && ...
+            abs(ui.Table.Position(3)-tableWidth)<=1,break;end
     pause(0.05);
 end
 rowBounds=ui.Table.Position;
 tabBounds=ui.Tabs.Position;
-assertGreaterThan(t,rowBounds(3),fig.Position(3)-50);
 assertGreaterThan(t,tabBounds(3),fig.Position(3)-50);
+assertEqual(t,panel.Position(3),tabBounds(3),'AbsTol',1);
+assertEqual(t,rowBounds(3),tableWidth,'AbsTol',1);
 % Header, eight 23-pixel body rows, and the horizontal scroll bar.
 verifyGreaterThanOrEqual(t,rowBounds(4),28+8*23+12);
 verifyGreaterThan(t,tabBounds(4),250);
