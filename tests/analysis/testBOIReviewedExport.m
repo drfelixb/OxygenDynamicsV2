@@ -49,8 +49,9 @@ end
 
 function testReviewedValuesFromBothMATFormats(t)
 F=makeBOIReviewedExportFixture(tempname,'complete');t.addTeardown(@()rmdir(F.Root,'s'));
-input=load(F.StatsMAT);other=fullfile(F.Root,'comparison.mat');
-saveStatsMATFile(other,input,fieldnames(input),{},1);
+input=load(F.StatsMAT);folder=fullfile(F.Root,'single write');mkdir(folder);
+saveStatsDataOutput(folder,rmfield(input,'RecordingRegistry'),false,{struct('RecordingRegistry',input.RecordingRegistry)},1);
+other=fullfile(folder,'DataOutput.mat');
 t.assertTrue(logical(H5F.is_hdf5(other)));
 a=exportBOIReviewedBurden(F.StatsMAT,F.ReviewPaths,F.OutputFolder,{});
 b=exportBOIReviewedBurden(other,F.ReviewPaths,fullfile(F.Root,'comparison'),{});

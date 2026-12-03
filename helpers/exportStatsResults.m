@@ -16,7 +16,7 @@ else
 end
 CoreData.HypoxicBurden = HypoxicBurden;
 
-% Collect the exact values for every conditional append before choosing the
+% Collect the exact values for every optional group before choosing the
 % format. The same values also feed the workbook and companion files.
 groups={};
 if isfield(CoreData,'RecordingRegistry')

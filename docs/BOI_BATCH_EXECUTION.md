@@ -105,7 +105,9 @@ Earlier per-recording outputs and the working batch CSV are preserved.
 The recording/window inspector remains optional when tracing a summary back to
 its calculation inputs. It is not required for routine combined stats export.
 
-The statistics writer sums the in-memory sizes of every variable planned for
-each MAT file, including the later additions to the combined statistics. It uses
-MATLAB v7.3 when the total approaches the v7 size limit. Smaller exports use
-v7. The writer checks the final variable names after the last write.
+The statistics writer sums the in-memory sizes of all variables for each MAT
+file. Smaller files use v7 and files near or above the v7 limit use v7.3.
+The writer saves the combined statistics once under a temporary name in the
+destination folder. It checks that every expected variable is present, then
+renames the file to `DataOutput.mat`. If a write is interrupted, the export
+folder keeps its incomplete notice. Run all again to retry.

@@ -6,6 +6,8 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Fixed** Large combined statistics exports now save `DataOutput.mat` once and publish it after verifying the saved variables.
+
 - **Fixed** MAT format selection for combined statistics. The size check now includes every later append and covers the companion MAT exports.
 
 - **Fixed** combined exports that failed while closing a large MAT file. Run all now accounts for the combined size of its saved variables.

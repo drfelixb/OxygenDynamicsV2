@@ -30,6 +30,8 @@ The researcher approved one further desktop-test attempt with an already-complet
 
 2 December 2026 (WORKFLOW-RUNALL-03, issue #29). The root chat owns format selection from the full MAT payload, including later additions, for 4.0.0. Verify a generated threshold crossing, all saved values, four reader workflows and the Mac and Linux checks. Measure the eight completed runs read-only and report storage and reduction options in the pull request. Stop after two unsuccessful repairs or before changing any saved value or definition.
 
+3 December 2026 (WORKFLOW-RUNALL-04, issue #29). The root chat owns a single verified write of the combined statistics for 4.0.0. Compare both formats with main, test interrupted publication and all readers, and measure the export stages on eight completed runs. Stop on a saved-value difference or after two unsuccessful repairs.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.

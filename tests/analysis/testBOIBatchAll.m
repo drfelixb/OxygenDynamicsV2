@@ -130,18 +130,9 @@ data=struct('first',table(parts),'second',table(parts),'summary',table("001",NaN
 t.verifyEqual(statsMATSaveFormat(data,{'first'}),'-v7');
 t.verifyEqual(statsMATSaveFormat(data,{'second'}),'-v7');
 t.verifyEqual(statsMATSaveFormat(data,{'first','second'}),'-v7.3');
-% Append operations in exportStatsResults inherit the original file format.
-folder=tempname;mkdir(folder);t.addTeardown(@()rmdir(folder,'s'));
-for format=["-v7","-v7.3"]
-    path=fullfile(folder,"small"+format+".mat");
-    original=data.summary;extra=table([NaN;Inf],["";missing]);
-    save(path,'original',format);save(path,'extra','-append');
-    loaded=load(path);t.verifyEqual(loaded.original,original);t.verifyEqual(loaded.extra,extra);
-    t.verifyEqual(logical(H5F.is_hdf5(path)),format=="-v7.3");
-end
 end
 
-function testLateAppendsCrossLimit(t)
+function testCombinedGroupsMatchLegacyWrites(t)
 folder=tempname;mkdir(folder);t.addTeardown(@()rmdir(folder,'s'));
 data.StatsInfo=struct('Value',1);
 data.SinksRaster={uint8(1:100)};
@@ -153,13 +144,21 @@ t.assertEqual(statsMATSaveFormat(data,fieldnames(data),limit),'-v7');
 for k=1:numel(groups)
     t.assertEqual(statsMATSaveFormat(groups{k},fieldnames(groups{k}),limit),'-v7');
 end
-saveStatsDataOutput(folder,data,false,groups,limit);
-path=fullfile(folder,'DataOutput.mat');t.assertTrue(logical(H5F.is_hdf5(path)));
-expected=data;
-for k=1:numel(groups)
-    name=fieldnames(groups{k});expected.(name{1})=groups{k}.(name{1});
+% Use main's original write sequence as the reference for each format.
+for format=["-v7","-v7.3"]
+    reference=fullfile(folder,'reference.mat');
+    save(reference,'-struct','data',format);
+    for k=1:numel(groups)
+        group=groups{k};
+        save(reference,'-struct','group','-append');
+    end
+    threshold=[];
+    if format=="-v7.3",threshold=limit;end
+    saveStatsDataOutput(folder,data,false,groups,threshold);
+    path=fullfile(folder,'DataOutput.mat');
+    t.assertEqual(logical(H5F.is_hdf5(path)),format=="-v7.3");
+    t.assertTrue(isequaln(load(path),load(reference)));
 end
-t.verifyEqual(load(path),expected);
 end
 
 function testCancelAndSharedCameraOffset(t)
