@@ -42,7 +42,7 @@ status.ExporterSoftware=getOxygenPipelineVersion();
 writeBOIRunJSON(statusPath,status);
 try
     emitProgress(progressEvent('preparing',1,1,''));
-    save(fullfile(Plan.OutputFolder,'BatchStatsSelection.mat'),'Plan');
+    saveStatsMATFile(fullfile(Plan.OutputFolder,'BatchStatsSelection.mat'),struct('Plan',Plan));
     writetable(Plan.SourceRows,fullfile(Plan.OutputFolder,'BatchSourceRows.csv'));
     writetable(Plan.Included,fullfile(Plan.OutputFolder,'IncludedRecordings.csv'));
     writetable(Plan.Excluded,fullfile(Plan.OutputFolder,'ExcludedRecordings.csv'));
@@ -101,7 +101,7 @@ try
         'Workbook',stats.OutputXlsx,'DataOutput',stats.DataOutputMat,'AnalysisManifest',stats.AnalysisManifest, ...
         'Included',Plan.Included,'Excluded',Plan.Excluded,'StatsResult',stats,'PlanDigest',Plan.Digest);
     Result.ExporterSoftware=status.ExporterSoftware;
-    save(fullfile(Plan.OutputFolder,'BatchStatsResult.mat'),'Result');
+    saveStatsMATFile(fullfile(Plan.OutputFolder,'BatchStatsResult.mat'),struct('Result',Result));
     completed=status;
     completed.Status='complete';completed.Stage='complete';completed.Index=recordingCount;
     completed.Workbook=Result.Workbook;writeBOIRunJSON(statusPath,completed);

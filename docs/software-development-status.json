@@ -2,6 +2,14 @@
   "schema": "oxygen-software-development-status-1",
   "date": "2026-12-02",
   "active_implementation_milestone": null,
+  "stats_file_size": {
+    "id": "WORKFLOW-RUNALL-03",
+    "owner": "root",
+    "target": "4.0.0",
+    "scope": "Select the MAT format from the complete export payload. Measure storage separately.",
+    "acceptance": "Late appends cross a lowered limit, all variables round-trip, four readers preserve values, Mac and Linux checks.",
+    "stop": "Two unsuccessful repair attempts or a change to any saved value or definition."
+  },
   "run_all_export_repairs": {
     "id": "WORKFLOW-RUNALL-02",
     "owner": "root",

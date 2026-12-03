@@ -6,6 +6,8 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Fixed** MAT format selection for combined statistics. The size check now includes every later append and covers the companion MAT exports.
+
 - **Fixed** combined exports that failed while closing a large MAT file. Run all now accounts for the combined size of its saved variables.
 - **Fixed** Open output folder, access to the full export error and the recording table height with Advanced open. Partial export folders carry an incomplete notice with retry instructions.
 - **Added** date-and-time result folder names and a plainly named compact workbook for Run all.

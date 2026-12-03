@@ -28,6 +28,8 @@ The researcher approved one additional repair round for PR #30. Preserve the sou
 
 The researcher approved one further desktop-test attempt with an already-completed generated recording so the test can fail the combined export and exercise recovery through the numbered buttons.
 
+2 December 2026 (WORKFLOW-RUNALL-03, issue #29). The root chat owns format selection from the full MAT payload, including later additions, for 4.0.0. Verify a generated threshold crossing, all saved values, four reader workflows and the Mac and Linux checks. Measure the eight completed runs read-only and report storage and reduction options in the pull request. Stop after two unsuccessful repairs or before changing any saved value or definition.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.

@@ -9,8 +9,7 @@ writetable(D.Availability,Workbook,'Sheet','AutomaticAmplitudeAvailability');
 writetable(D.Definitions,fullfile(Folder,'AutomaticAmplitudeDefinitions.csv'));
 writetable(D.AverageCounts,Info.AverageCountsCSV);
 writetable(D.Availability,Info.AvailabilityCSV);
-AutomaticAmplitudeExport=D; %#ok<NASGU>
-save(fullfile(Folder,'AutomaticAmplitudeExport.mat'),'AutomaticAmplitudeExport');
+saveStatsMATFile(fullfile(Folder,'AutomaticAmplitudeExport.mat'),struct('AutomaticAmplitudeExport',D));
 f=fopen(Info.Report,'w');assert(f>=0,'Cannot write automatic amplitude guide.');cleanup=onCleanup(@()fclose(f)); %#ok<NASGU>
 fprintf(f,'# Automatic optical amplitude and summary guide\n\n');
 if isfield(D,'SelectionPolicy')
