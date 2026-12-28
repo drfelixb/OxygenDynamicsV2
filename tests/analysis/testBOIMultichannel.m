@@ -111,7 +111,9 @@ imwrite(ones(4,'uint16'),short,'WriteMode','append'); verifyError(t,@()prepareBO
 end
 
 function testImportAndSelection(t)
-r=tempname; mkdir(r); clean=onCleanup(@()rmdir(r,'s')); folder=fullfile(r,'FB25047_2'); mkdir(folder);
+r=tempname; mkdir(r); clean=onCleanup(@()rmdir(r,'s'));
+folder=tempname(r); mkdir(folder);
+[~,folderName]=fileparts(string(folder));
 s=["TCA_aligned_Camera1_native_GFAP-GeNL","TCA_aligned_Camera2_warped_hSyn-Antares"];
 for stem=s
     for suffix=[".tif","_coupledMC.tif","_coupledMC_denoised.tif"]
@@ -119,11 +121,28 @@ for stem=s
     end
 end
 csv=fullfile(r,'pairs.csv');
-writetable(table(repmat("old/path/FB25047_49",2,1),["hSyn-Antares";"GFAP-GeNL"],[1;1],[2.35;2.35], ...
+writetable(table(repmat("old/path/"+folderName,2,1),["hSyn-Antares";"GFAP-GeNL"],[1;1],[2.35;2.35], ...
     'VariableNames',{'Paths','Sensor_Promoter','SampleF','Pixelsize'}),csv);
 list=importBOIMultichannelCSV(csv); o=list{1};
-verifyEqual(t,o.RecordingID,"FB25049"); verifyEqual(t,o.Promoters,["GFAP","hSyn"]);
+verifyEqual(t,o.RecordingID,folderName);
+verifyEqual(t,o.Mouse,folderName);
+verifyEqual(t,o.SourceCSVPath,"old/path/"+folderName);
+verifyEqual(t,o.Promoters,["GFAP","hSyn"]);
 verifyTrue(t,all(endsWith(o.RawFiles,"_coupledMC.tif"))); verifyTrue(t,all(endsWith(o.DenoisedFiles,"_coupledMC_denoised.tif")));
+
+% A working list can name the recording independently of its source folder.
+raw=fullfile(folderName,s+"_coupledMC.tif");
+denoised=fullfile(folderName,s+"_coupledMC_denoised.tif");
+explicit=table("Recording N","Mouse 1","GeNL","Antares","GFAP","hSyn",1,2.35, ...
+    raw(1),raw(2),denoised(1),denoised(2),'VariableNames', ...
+    {'RecordingID','Mouse','SensorA','SensorB','PromoterA','PromoterB','SampleHz','PixelSizeUm', ...
+    'RawA','RawB','DenoisedA','DenoisedB'});
+writetable(explicit,csv);
+pairs=importBOIMultichannelCSV(csv);
+verifyEqual(t,pairs{1}.RecordingID,"Recording N");
+verifyEqual(t,pairs{1}.Mouse,"Mouse 1");
+verifyEqual(t,pairs{1}.RawFiles,o.RawFiles);
+verifyEqual(t,pairs{1}.DenoisedFiles,o.DenoisedFiles);
 end
 
 function testFollowLiveLegacyProgress(t)

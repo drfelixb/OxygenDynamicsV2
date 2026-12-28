@@ -53,10 +53,10 @@ withheld: group composite 500 from one mouse, SEM unavailable.
 
 | Saved result | Valid sink composites | Finite mean contribution (percent·µm²·s) | Strict total | Finite mean amplitude |
 |---|---:|---:|---|---:|
-| G2 ID400 | 94/192 | 1003036.007446943 | Unavailable | 8.90797287875453% (94/192) |
+| G2 Mouse 8 | 94/192 | 1003036.007446943 | Unavailable | 8.90797287875453% (94/192) |
 | C02 | 142/305 | 288766.1237564371 | Unavailable | 10.433977889871457% (142/305) |
 
-The saved ID400 site-1/event-3 signed integral is −0.6169236773099568
+The saved Mouse 8 site-1/event-3 signed integral is −0.6169236773099568
 fraction-seconds; C02 site-1/event-2 is −0.14716353205427493. Both-sign saved
 trace checks preserve baseline-invalid integrals as unavailable. Saved audit
 slices and event-area companions supplied the needed numerical ingredients;
@@ -72,7 +72,7 @@ calculator. Future statistics writes capture calculation software identity;
 that added metadata line was inspected statically, without a pipeline rerun.
 
 Arithmetic agreement does not validate a reference or biological interpretation.
-C02's reference remains conditional, FB2312 recovery remains unresolved, and
+C02's reference remains conditional, Recording B recovery remains unresolved, and
 corrected reviewed troughs remain exploratory. Original footprints, correction,
 automatic/reviewed separation and all prior qualifications are preserved.
 See [distribution limits](../DISTRIBUTION_STATUS.md). The detailed historical

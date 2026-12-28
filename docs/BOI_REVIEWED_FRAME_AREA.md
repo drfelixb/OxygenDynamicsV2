@@ -1,7 +1,7 @@
-# Reviewing the area of the extended FB2412 pocket
+# Reviewing the area of the extended Recording J pocket
 
 This bounded feature adds **Reviewed frame areas** to the existing event
-reviewer for FB2412 sink site 1/event 2. The accepted event is frames 651–693,
+reviewer for Recording J sink site 1/event 2. The accepted event is frames 651–693,
 with its own reference at 631–650, 6.942974529% raw drop and 43 inclusive
 seconds. Its trace uses the accepted 718-pixel footprint. The separate event 1
 and event 3 exclusions remain in their saved boundary revision.
@@ -117,7 +117,7 @@ updated selection. No 17-recording workbook is rebuilt by this feature.
 
 ## Delivery checks
 
-Work item FB2412-S1-REVIEWED-AREA-01; owner root, no delegation. Six focused area
+The root chat handled S1-REVIEWED-AREA-01 for Recording J without delegation. Six focused area
 checks and 12 existing reviewed-burden cases pass. Native incomplete-area and
 legacy site 20 loaders pass, along with immutable save/reopen, changed-parent
 and wrong-source rejection. The GUI preparation reads 83 frames per source
@@ -125,6 +125,6 @@ once (166 image planes), caches only display crops and reuses them during
 display repairs. Original recordings, automatic outputs, earlier reviews and
 the combined workbook are preserved.
 
-Evidence and the exact current saved revision are in
-`reference-validation/boi-fb2412-area-review-20261026/`. Researcher frame review
+The Recording J area review packet dated 20261026 contains the evidence
+and the exact current saved revision. Researcher frame review
 remains pending; engineering delivery does not accept any of the 43 frames.

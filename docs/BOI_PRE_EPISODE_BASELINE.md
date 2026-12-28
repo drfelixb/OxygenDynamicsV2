@@ -90,7 +90,7 @@ integrals and site amplitude means retain their original reference.
 
 ## Named software regression
 
-FB2412 site 1 event 3 uses frames 639–658 and gives 6.012181174339028%, with
+Recording J site 1 event 3 uses frames 639–658 and gives 6.012181174339028%, with
 normalized event contribution 2608.970112849447 using its saved burden area,
 duration and full recording exposure. Isolated event 4 retains 7.465059534213714%.
 Event 1 remains unresolved. These selected examples establish arithmetic and

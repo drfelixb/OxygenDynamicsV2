@@ -27,7 +27,7 @@ Saved identities include the full source commit and checkout state. A modified c
   [distribution status](DISTRIBUTION_STATUS.md). The complete Linux portable pass,
   partial final macOS gate and named saved workflows are separate evidence.
 - Decide the exact release version, source commit, destination and archive hash.
-  Felix's completed FB2311 case supplies integration and 293.60 s elapsed time;
+  Felix's completed Recording A case supplies integration and 293.60 s elapsed time;
   peak memory and broader recording/runtime support remain unverified. His
   demonstrated sink workflow is distinct from an unfamiliar scientist's walkthrough.
 - Review source/citation metadata, applicable notices and package exclusions.

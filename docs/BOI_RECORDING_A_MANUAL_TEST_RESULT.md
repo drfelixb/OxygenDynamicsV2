@@ -1,4 +1,4 @@
-# FB2311: completed manual recording test
+# Recording A: completed manual recording test
 
 13 October 2026 · OxygenDynamics development **3.1.0-dev.2**
 
@@ -32,11 +32,8 @@ new assistant-operated MATLAB session.
 
 ## Where the result is saved
 
-Run folder, relative to the workspace (outside Git):
-
-```text
-reference-validation/felix-fb2311-manual-test-20261013/BOIRun_FB2311_20261013_01
-```
+The manual test packet dated 20261013 contains run 01 for Recording A.
+The packet is kept outside Git.
 
 Use **Open saved run → Choose BOIRun.mat** to reopen its `BOIRun.mat`.
 

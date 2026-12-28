@@ -1,6 +1,13 @@
 {
   "schema": "oxygen-software-development-status-1",
-  "date": "2026-12-03",
+  "date": "2026-12-28",
+  "release_preparation": {
+    "id": "RELEASE-PREP-01",
+    "owner": "root",
+    "scope": "Neutral example labels, explicit multichannel paths and removal of unused wrapper settings.",
+    "acceptance": "Tracked file scan, import comparisons, Mac portable and desktop checks and Linux CI.",
+    "stop": "A saved value or definition changes, another list imports differently, or two attempts fail. Review in one pull request before release."
+  },
   "active_implementation_milestone": null,
   "stats_single_write": {
     "id": "WORKFLOW-RUNALL-04",

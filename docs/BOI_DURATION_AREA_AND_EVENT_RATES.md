@@ -1,6 +1,6 @@
 # Reading event duration, area and recording event rates
 
-Checked on 4 October 2026 using the saved G2 ID400 result and eight small
+Checked on 4 October 2026 using the saved G2 Mouse 8 result and eight small
 calculation fixtures. These are descriptive optical-event measurements. Arithmetic
 agreement does not establish physiological onset, tissue validity or detector accuracy.
 
@@ -21,7 +21,7 @@ area is a separate measurement of the detected footprint across its native frame
 An event whose first and last saved frames are 82 and 91 at 1 Hz lasts 10 s under
 the inclusive rule, rather than the 9 s between those frame indices. The modeled
 interval is [81,91) s. This does not prove a continuous physiological episode or
-supply the camera integration exposure. The supplied ID400 acquisition clock is
+supply the camera integration exposure. The supplied Mouse 8 acquisition clock is
 1 Hz; that authority must not be assumed for other recordings.
 
 Sink event duration uses its saved measurement bounds, which may be refined.
@@ -50,7 +50,7 @@ already ongoing contributes only its overlapping time. Events starting at frame 
 remain counted by the current descriptive policy; they do not establish a new
 physiological onset. Unknown biological timing remains unknown.
 
-## Worked saved ID400 example
+## Worked saved Mouse 8 example
 
 The saved recording contains 600 modeled seconds at 1 Hz and a scale of
 4.75 µm/pixel. Its original results are preserved.
@@ -89,7 +89,7 @@ Unavailable amplitudes do not remove detections from these counts or coverage.
 These checks preserve automatic/reviewed separation, correction and footprint
 rules. Camera integration exposure remains unknown in this saved example; static
 tissue support does not establish dynamic physiological validity. C02's conditional
-reference, FB2312's unresolved recovery and saved-footprint qualifications remain.
+reference, Recording B's unresolved recovery and saved-footprint qualifications remain.
 No inference about those other recordings was made here. See
 [distribution limits](../DISTRIBUTION_STATUS.md). The exact historical check record
 is repository documentation (`docs/SOFTWARE_NEXT_02_DELIVERY.md`).

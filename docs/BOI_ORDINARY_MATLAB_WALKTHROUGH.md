@@ -4,7 +4,7 @@
 
 The exact named saved-example journey below was demonstrated with 3.1.0-dev.2.
 Those values and qualifications are historical evidence, not a repeated test on
-new code. The current support/export-control checks use the saved FB2311 result.
+new code. The current support/export-control checks use the saved Recording A result.
 Use [checkout installation](../INSTALLATION.md) for 3.1.0-dev.3; earlier ZIPs remain
 3.1.0-dev.2.
 
@@ -30,19 +30,19 @@ contains software, not recordings/results. Keep previous installations/results.
    installation from the path if it appears in `which`.
 
 2. Click **Open saved run**, choosing an existing completed run folder supplied
-   separately. For the demonstrated G2 ID400 example, choose its `gui-run` folder.
+   separately. For the demonstrated G2 Mouse 8 example, choose its `gui-run` folder.
    Expected for that example: selected completed run, **246 automatic events**, saved traces
    captured, and **Run recording disabled**. **Inspect recording results**
    displays saved window/tissue ingredients. This reads saved results only.
 
 3. For the accepted reviewed-pocket example, open the historical saved audit
-   separately in the same MATLAB session. Select the two supplied ID400 ingredient
+   separately in the same MATLAB session. Select the two supplied Mouse 8 ingredient
    files wherever you keep them; no fixed installation or research-folder path is needed:
 
    ```matlab
-   [auditName, auditFolder] = uigetfile('*.mat', 'Select ID400 event-amplitude-audit.mat');
+   [auditName, auditFolder] = uigetfile('*.mat', 'Select Mouse 8 event-amplitude-audit.mat');
    if isequal(auditName, 0), return; end
-   [reportName, reportFolder] = uigetfile('*.json', 'Select matching ID400 reference-report.json');
+   [reportName, reportFolder] = uigetfile('*.json', 'Select matching Mouse 8 reference-report.json');
    if isequal(reportName, 0), return; end
    openBOIEventReview(fullfile(auditFolder, auditName), [], true, ...
      fullfile(reportFolder, reportName));
@@ -91,16 +91,16 @@ contains software, not recordings/results. Keep previous installations/results.
    historical event above; the reviewed value is not averaged into it.
 
 Both quantities are optical/descriptive, not oxygen concentration or pressure.
-C02's reference remains conditional, FB2312 recovery unresolved, and fixed saved
+C02's reference remains conditional, Recording B recovery unresolved, and fixed saved
 footprints are not independently established pocket outlines. Unknown historical
 calculator versions stay unknown; automatic and reviewed outputs stay separate.
-These exact values belong to the separately supplied ID400 ingredients, not an
+These exact values belong to the separately supplied Mouse 8 ingredients, not an
 arbitrary saved run. Neither those ingredients nor the demonstration captures
 are bundled in this software-only ZIP. Other supported completed runs can be
 inspected using their own saved values; missing ingredients are not regenerated.
 
-Felix’s later FB2311 test supplies integration and 293.60 s elapsed time for one
-case; see [its accepted result](BOI_FB2311_MANUAL_TEST_RESULT.md). Peak memory and
+Felix’s later Recording A test supplies integration and 293.60 s elapsed time for one
+case; see [its accepted result](BOI_RECORDING_A_MANUAL_TEST_RESULT.md). Peak memory and
 broad recording/runtime support remain unknown. His feedback is distinct from
 an unfamiliar scientist’s independent walkthrough. Release approval remains open.
 

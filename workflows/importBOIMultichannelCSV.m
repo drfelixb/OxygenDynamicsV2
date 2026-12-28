@@ -45,10 +45,6 @@ for i=1:numel(groups)
     if o.Mouse=="", o.Mouse=name; end
     folder=resolve(groups(i),base);
     if ~isfolder(folder), folder=fullfile(base,name); end
-    if strcmpi(name,'FB25047_49') && any(strcmpi(o.Mouse,{'FB25047_49','FB25049'}))
-        o.RecordingID="FB25049"; o.Mouse=o.RecordingID;
-        if ~isfolder(folder), folder=fullfile(base,'FB25047_2'); end
-    end
     [guess,den]=findBOIPairedMovies(folder);
     [~,stems]=fileparts(guess);
     if folderLayout

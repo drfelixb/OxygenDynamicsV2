@@ -12,7 +12,7 @@ acceptance of the demonstrated scope does not establish an independent walkthrou
 
 ## One reviewed event
 
-Historical ID400, saved sink site 11/event 1 (audit row 41). Both intensity
+Historical Mouse 8, saved sink site 11/event 1 (audit row 41). Both intensity
 vectors average the **same 1,100 saved pixels**. Reference frames **73–81** give
 **9 samples**; the observation interval **82–98** gives **17 samples**. Both
 minima occur at frame **88**. No correction was fitted during review.
@@ -52,7 +52,7 @@ for the stored values and qualifications.
 
 ## One automatic recording summary
 
-This is the **G2 ID400 saved recording**, a different analysis from the event
+This is the **G2 Mouse 8 saved recording**, a different analysis from the event
 above. The metric is **MeanBurdenAmplitudePercent**, the existing mean of
 nonnegative automatic sink drop-oriented percentages. Each automatic amplitude
 has its own saved pre-event reference; the current documented rule requests
@@ -77,7 +77,7 @@ The selected mean/counts agree in CSV, workbook and MAT. Historical calculation
 software is **unknown**; saved contract `3.1-roi-dev` is not a software release
 version. Current reader/exporter is **3.1.0-dev.2**, without a statistics rerun.
 
-C02 conditional reference, FB2312 unresolved recovery and saved-footprint
+C02 conditional reference, Recording B unresolved recovery and saved-footprint
 qualifications remain. Optical arithmetic does not establish oxygen concentration,
 pressure, correction validity or reference suitability.
 
