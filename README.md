@@ -22,4 +22,11 @@ From a source checkout, run `runBOISoftwareChecks('portable','results-portable')
 
 MATLAB with Image Processing Toolbox is required for imaging. Some optional analyses also require Statistics and Machine Learning Toolbox. For saved optical measurements and optional review, see the [measurement guide](docs/POCKET_MEASUREMENTS.md).
 
-The project builds on the analysis for [Oxygen imaging of hypoxic pockets in the mouse cerebral cortex](https://doi.org/10.1126/science.adn1011). See [citation information](CITATION.cff), [licensing and credits](LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md). The V2 contributions are [MIT-licensed](LICENSE). The inherited Science_2024 code retains its original MIT notice.
+## How to cite
+
+Please cite both the software and the *Science* article.
+
+- **Software.** Felix R. M. Beinlich and Antonios Asiminas (2026). *OxygenDynamicsV2*, version 4.0.0. [DOI 10.5281/zenodo.25715049](https://doi.org/10.5281/zenodo.25715049) identifies the verified release ZIP `OxygenDynamicsV2-4.0.0.zip`.
+- **Article.** Beinlich et al. (2024). [Oxygen imaging of hypoxic pockets in the mouse cerebral cortex](https://doi.org/10.1126/science.adn1011). *Science* **383**, 1471–1478.
+
+See [citation information](CITATION.cff), [licensing and credits](LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md). The V2 contributions are [MIT-licensed](LICENSE). The inherited Science_2024 code retains its original MIT notice.
