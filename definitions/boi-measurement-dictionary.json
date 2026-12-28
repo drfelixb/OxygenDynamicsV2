@@ -174,7 +174,7 @@
       "Units": "depends on chosen trace/contrast; retain explicit units",
       "SignalAndBaseline": "Preserved global/ROI signal plus separate sink/surge outputs. Do not substitute detrended z-scores for relative intensity response.",
       "SupportAndExposure": "Only approved, aligned experimental windows support biological contrasts; default whole-recording and diagnostic windows are not protocol evidence.",
-      "MissingnessAndIdentity": "Unknown timing blocks affected response claim. FB2360 switch times and short whisker alignment remain unresolved; recovered KX pulse times still need frame correspondence.",
+      "MissingnessAndIdentity": "Unknown timing blocks affected response claim. Recording G switch times and short whisker alignment remain unresolved; recovered KX pulse times still need frame correspondence.",
       "ClaimLimits": "No mechanism from positive signal alone. State-associated comparisons retain preparation/order/acquisition confounds.",
       "Implementation": "helpers/createOxygenWindowContrasts.m; helpers/createOxygenBaselineContrasts.m; existing ROI/behaviour exports",
       "ImplementationStatus": "contrast arithmetic available; comparison-specific window/baseline validity unresolved",

@@ -77,11 +77,11 @@ samples are retained in the saved results.
 
 | Example | Pocket frames | Reference frames | Corrected decrease | Raw decrease | Important qualification |
 |---|---|---|---:|---:|---|
-| ID400 | 82–98 | 73–81 | −5.052% | −4.329% | Nine reference samples; measured on the saved sink region. |
-| FB2312 | 398–417 | 378–397 | −8.363% | −8.139% | Recovery unresolved. Frame 417 is the observation end. |
+| Mouse 8 | 82–98 | 73–81 | −5.052% | −4.329% | Nine reference samples; measured on the saved sink region. |
+| Recording B | 398–417 | 378–397 | −8.363% | −8.139% | Recovery unresolved. Frame 417 is the observation end. |
 | C02 | 177–195 | 165–170 | −12.384% | −11.105% | Conditional result from a provisional six-frame reference. |
 
-FB2312 and C02 use the image regions from their saved surge candidates. Their
+Recording B and C02 use the image regions from their saved surge candidates. Their
 decreases are measured over those regions; the spatial outlines of the pockets
 have not been established independently. The corrected and raw minima occur
 at the same frames in these examples, but they can differ in other traces.

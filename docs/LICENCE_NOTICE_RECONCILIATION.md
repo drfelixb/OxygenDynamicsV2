@@ -57,7 +57,7 @@ path strings and matching loader checksum change. Existing saved outputs retain
 their earlier definition identity. A definition-load check is separate from a
 numerical or scientific validation claim.
 
-Retain C02's conditional reference, FB2312's unresolved recovery, fixed saved
+Retain C02's conditional reference, Recording B's unresolved recovery, fixed saved
 footprints, unknown historical calculator versions and automatic/reviewed
 separation. Optical changes do not establish oxygen concentration or physiological
 validity. See [support and distribution limits](../DISTRIBUTION_STATUS.md).

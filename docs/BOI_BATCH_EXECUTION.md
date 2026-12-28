@@ -56,8 +56,8 @@ restarts a queue automatically.
 
 Input readiness establishes technical compatibility. Preserve source identity,
 calibration, tissue and other scientific warnings before biological interpretation.
-The three unresolved HP sources remain held: FB2416/FB2417 have duplicate movie
-candidates, and FB2318 has an unverified original/denoised pairing. No new
+The three unresolved HP sources remain held: Recordings K and L have duplicate movie
+candidates, and Recording E has an unverified original/denoised pairing. No new
 acquisition, detector, correction or measurement method is introduced by the
 queue.
 

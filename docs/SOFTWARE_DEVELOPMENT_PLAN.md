@@ -32,6 +32,8 @@ The researcher approved one further desktop-test attempt with an already-complet
 
 3 December 2026 (WORKFLOW-RUNALL-04, issue #29). The root chat owns a single verified write of the combined statistics for 4.0.0. Compare both formats with main, test interrupted publication and all readers, and measure the export stages on eight completed runs. Stop on a saved-value difference or after two unsuccessful repairs.
 
+28 December 2026 (RELEASE-PREP-01). The root chat owns neutral example labels, removal of a recording-specific CSV redirect and cleanup of retired wrapper settings before release. Check tracked files and generated imports, preserve measurement definitions and values, and verify the Mac and Linux checks before review.
+
 ## Open researcher decisions
 
 - Choose the cutoff for linking candidate pockets between channels.

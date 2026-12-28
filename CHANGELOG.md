@@ -6,6 +6,10 @@ reconstructed into releases.
 
 ## Unreleased
 
+- **Fixed** example labels in the guides, development records, measurement notes and tests to use neutral recording and mouse names.
+- **Removed** a recording-specific multichannel CSV rename and folder redirect. Use an explicit `RecordingID` and the TIFF path columns when the folder name differs.
+- **Removed** unused settings for the retired oxygen and iOS wrappers, including the stored email address.
+
 - **Fixed** Large combined statistics exports now save `DataOutput.mat` once and publish it after verifying the saved variables.
 
 - **Fixed** MAT format selection for combined statistics. The size check now includes every later append and covers the companion MAT exports.
@@ -54,7 +58,7 @@ reconstructed into releases.
 - Save the accumulated batch preparation/execution/export and source-bound
   reviewed burden/area tools to the development branch.
 - Retain strict complete burden and approved reference rules; keep the shorter
-  FB2412 pocket and experimental segmentation as unadopted previews.
+  Recording J pocket and experimental segmentation as unadopted previews.
 - Reconcile the future-package source inventory and development identity; no
   new package or stable release.
 
@@ -135,7 +139,7 @@ reconstructed into releases.
 - Keep the last completed event/window export path visible with Open folder and
   Copy path. Preserve prior successful destinations after cancellation/failure;
   open paths with separate arguments, including spaces/quotes.
-- Record Felix's accepted FB2311 test: 328 candidates, 293.60 s elapsed, one event
+- Record Felix's accepted Recording A test: 328 candidates, 293.60 s elapsed, one event
   and three sink-summary replay checks, matching after reopening. Peak memory and
   scientific suitability remain unknown; broad support/release is not established.
 - Add focused checks for the interface state and portable missing-support guidance.
@@ -174,7 +178,7 @@ reconstructed into releases.
 - Save accepted reviewed-pocket measurements, immutable save/reopen/export and
   demonstrated viewer/native controls. Corrected signed trough remains
   exploratory with its raw companion; C02 reference remains conditional,
-  FB2312 recovery unresolved and saved-footprint qualifications retained.
+  Recording B recovery unresolved and saved-footprint qualifications retained.
 - Save accepted automatic optical-amplitude explanations and additive workbook,
   CSV/MAT and readable companions, with contributor/total counts and availability
   for site, recording, within-mouse and equal-mouse summaries. Preserve existing
@@ -189,7 +193,7 @@ reconstructed into releases.
 ### Full-movie candidate surge measurement validation
 
 - Add control-only tissue-qualified placement and four complete master runs on
-  M400 awake and FB2316 KX. Each challenge contains isolated early/slow surges
+  Mouse 8 awake and Recording C KX. Each challenge contains isolated early/slow surges
   and overlapping positive/negative neighbors; candidate measurements use newly
   detected event footprints and no truth-based estimator inputs.
 - Export event/site counts, all event/component native intersections, deterministic
@@ -250,7 +254,7 @@ reconstructed into releases.
   raw baseline/amplitude arithmetic. Keep all production rules unchanged.
 - Replay selection on the previous 5,520 planned recipes; evaluate 36 unseen
   waveform recipes on 308 frozen event supports from six source recordings,
-  including 193 supports from ID13 awake/mobile and FB2316 under KX. Historical
+  including 193 supports from Mouse 3 awake/mobile and Recording C under KX. Historical
   supports remain historical; this is measurement validation, not a detector rerun.
 - Independently verify all 33,372 new result rows, 21,570 component fits including
   controls, 231,600 additional raw support-frame means and 193 native mask unions.
@@ -381,7 +385,7 @@ reconstructed into releases.
   pooling. The detector and normalization identities are unchanged.
 - Pass 102 MATLAB tests, smoke and synthetic master/statistics integration, and
   ten Python verifier tests. Independently audit six cached candidate replays
-  with unchanged masks and identities. Complete one ID401 challenge master and
+  with unchanged masks and identities. Complete one Mouse 9 challenge master and
   statistics rerun: 123 sink events and 18 surge events across 11 surge sites;
   all existing masks/timing/measurements match, and 141 event measurements pass
   independent checks. These scopes are distinguished in the
@@ -410,7 +414,7 @@ reconstructed into releases.
 - Replay six complete frozen challenge movies from four reference recordings;
   reproduce saved production masks and candidate/gap ledgers exactly. Production
   detection, measurements and statistics contracts remain unchanged.
-- Recover the selected ID401 pulse as a 14-frame run under both extensions.
+- Recover the selected Mouse 9 pulse as a 14-frame run under both extensions.
   The broader majority extension improves three of eleven imposed support
   windows but adds 276 contact links. Controlled tests demonstrate potential
   identity changes through contact under both the extension and the current
@@ -506,9 +510,9 @@ reconstructed into releases.
 - Extend validation to smooth pairs, single pulses and controlled intensity noise
   on two complete BOI movies plus a separate fluorescence control; independently
   recalculate every resulting event's baseline and amplitude. Complete 12 runs
-  plus an unchanged FB2312 recheck: 1,973 event/status records agree numerically,
+  plus an unchanged Recording B recheck: 1,973 event/status records agree numerically,
   including unavailable values. Preserve two negative raw surge amplitudes in
-  FB2312 and document inconsistent smooth-surge detection across backgrounds.
+  Recording B and document inconsistent smooth-surge detection across backgrounds.
 - Pass 57 focused tests, smoke and master-to-statistics integration checks.
   Save source hashes, exact injected fractions, QC and independent pixel/overlap
   verification; keep earlier-contract reference results labelled historical.
@@ -529,7 +533,7 @@ reconstructed into releases.
   workbook definitions explaining native-run counts and recurrence uncertainty.
 - Complete seven fixed full-recording reruns: both known strong sinks now survive
   with exact native/measurement bounds and close-run flags; missing amplitudes
-  remain unavailable. The unmodified ID400 recording changes from 137 to 196
+  remain unavailable. The unmodified Mouse 8 recording changes from 137 to 196
   sink runs, 104 flagged, with 97 finite amplitudes. This is not biological truth.
 - Independently verify constructed inputs, all overlap rows, every saved native
   gap/flag, nonoverlapping same-site windows, and unchanged surge native masks.
@@ -559,7 +563,7 @@ reconstructed into releases.
 
 - Add seven paired-input full-master runs with repeated local sinks/surges,
   uniform dimming and a less-dimmed patch on a global decrease, using a
-  checksum-verified ID400 awake crop. Production settings are unchanged.
+  checksum-verified Mouse 8 awake crop. Production settings are unchanged.
 - Report native space-time overlap for both signs, retained event identities,
   timing errors and amplitude availability. Independently verify constructed
   pixels and overlap calculations; document the limits of cropped, unlabelled
@@ -602,7 +606,7 @@ reconstructed into releases.
   plots and a native-window counterfactual harness. Preserve the original outputs.
 - Audit all 1,300 reference events with zero measurement mismatches. Document
   17 raw/detection direction disagreements and the spatial-normalization sign
-  reversal in the six flagged FB2312 surges.
+  reversal in the six flagged Recording B surges.
 - Identify unbounded sink timing as the next correction: 207/976 BOI sink starts
   extend more than 20 seconds before native detection; 111 events overlap another
   measurement window at the same site, with 60 sharing identical windows.
@@ -623,7 +627,7 @@ reconstructed into releases.
   inputs, duplicate pixels, removed regions and threshold ties.
 - All 32 focused tests, full smoke and repository checks passed; all eight
   reference recordings then completed conversion, master, statistics and numerical
-  QC with an unchanged MATLAB source manifest. Both ID400 recordings matched
+  QC with an unchanged MATLAB source manifest. Both Mouse 8 recordings matched
   original-tracker masks and event measurements exactly.
 - Retain per-recording counts, amplitude availability, wrong-direction flags and
   separate fluorescence-control results. Document physical-scale and intensity
@@ -636,10 +640,10 @@ reconstructed into releases.
   metadata agree for those matched records.
 - Explicitly select the uniquely named BLI series in six multiseries files.
   Preserve fluorescence-control identity; do not pool it as a BOI experiment.
-- Keep four asset/session mappings unresolved: F120, F134, F136 and M189.
+- Keep four asset/session mappings unresolved: Mouse 4, Mouse 5, Mouse 6 and Mouse 7.
   Their NWB calibration is 1.54 µm/pixel versus 1.55 in candidate CSV rows.
   No baseline/stimulation segment boundaries are inferred.
-- Correct the ID400 reference harness genotype from unspecified to WT and
+- Correct the Mouse 8 reference harness genotype from unspecified to WT and
   include subject/group labels in future reference reports. Previously saved
   reports remain historical records; no numerical detection rule changed.
 

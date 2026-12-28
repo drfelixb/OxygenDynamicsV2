@@ -39,7 +39,7 @@ The preserved reviewed export from 26 October contains 17 recordings, 5,404
 retained detections, 3,257 available contributions and 2,147 unavailable
 contributions after three explicit rejections. All 17 complete recording
 burdens and every normalized variant remain unavailable. This read-only check
-does not incorporate the live FB2412 area draft or create a fresh cohort export.
+does not incorporate the live Recording J area draft or create a fresh cohort export.
 
 Verification: MATLAB R2025a passes 25 focused synthetic tests with no failures
 or incomplete tests. They cover each missing event ingredient, registry and
@@ -57,6 +57,6 @@ baseline, formula or normalization changed. Tests used one headless MATLAB
 start; the existing desktop session and draft were untouched. Evidence:
 `reference-validation/boi-burden-completeness-20261029/verification.json`.
 
-The work item is complete and stopped. The extended FB2412 pocket's area and
+The work item is complete and stopped. The extended Recording J pocket's area and
 burden remain unresolved; the experimental area rule is not adopted. A future
 area-measurement decision is separate from this completeness fix.

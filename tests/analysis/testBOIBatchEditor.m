@@ -410,7 +410,7 @@ end
 function test19StableRecordingListAcrossTabs(t)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s'));
 source=fullfile(root,'recordings.csv');
-writelines(["Paths,SampleF,Pixelsize,Mouse";"Data/one,1,2.35,FB01";"Data/two,1,2.35,FB02"],source);
+writelines(["Paths,SampleF,Pixelsize,Mouse";"Data/one,1,2.35,Mouse 1";"Data/two,1,2.35,Mouse 2"],source);
 [fig,ui]=openBOIBatchEditor(source);closeFig=onCleanup(@()delete(fig));
 verifyEqual(t,string(ui.Tabs.SelectedTab.Title),"Recording details");
 verifyEqual(t,string(ui.SupportProfile.Value),"whole-image");

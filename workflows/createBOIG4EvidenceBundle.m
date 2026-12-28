@@ -227,7 +227,7 @@ fprintf(fid,'Researcher boundary status: %s; preferred onset %d; onset alternati
     mat2str(J.BoundaryAnnotation.RecoveryFrames),J.ReferenceDecisionID,numel(J.ReferenceFrames));
 fprintf(fid,'Review reason: %s\n\n',J.BoundaryAnnotation.Reason);
 fprintf(fid,'Tissue decision: %s; %s Uncertain edges remain uncertain.\n\n',J.TissueDecision.Status,J.TissueDecision.Reason);
-fprintf(fid,'The ID400 measurement examples and C02 review have different source identities; they are separate examples, not a combined recording result.\n\n');
+fprintf(fid,'The Mouse 8 measurement examples and C02 review have different source identities; they are separate examples, not a combined recording result.\n\n');
 fprintf(fid,'The source paths are intentionally outside this shareable folder. Evidence.json holds portable source hashes, saved per-frame ingredients, both definitions, decision history and availability reasons. The separate .local-sources.json file in the parent is private and must not be shared.\n\n');
 fprintf(fid,'Scientific status: not established. Automatic results, researcher choices and proposed reference policy remain distinct. No detector, statistics or reviewed-amplitude calculation was run to create this bundle.\n');
 end
