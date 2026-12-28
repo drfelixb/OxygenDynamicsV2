@@ -6,6 +6,8 @@ reconstructed into releases.
 
 ## Unreleased
 
+## 4.0.0 — 2026-12-28
+
 - **Fixed** example labels in the guides, development records, measurement notes and tests to use neutral recording and mouse names.
 - **Removed** a recording-specific multichannel CSV rename and folder redirect. Use an explicit `RecordingID` and the TIFF path columns when the folder name differs.
 - **Removed** unused settings for the retired oxygen and iOS wrappers, including the stored email address.
