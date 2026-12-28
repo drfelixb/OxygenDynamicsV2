@@ -4,6 +4,7 @@ title: "OxygenDynamicsV2"
 type: software
 version: "4.0.0"
 date-released: 2026-12-28
+doi: "10.5281/zenodo.25715049"
 license: MIT
 authors:
   - family-names: "Beinlich"
